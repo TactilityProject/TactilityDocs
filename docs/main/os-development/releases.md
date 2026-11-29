@@ -80,6 +80,21 @@ The `PublishFirmwareDevelop` job uses the `cdn-develop` GitHub environment. Give
 
 To test the update of a device with a firmware that is newer than the CDN build (for example one that you built yourself), tap the status label of the update card in the Software app 5 times within 3 seconds. The button then offers a forced update, which installs the build of the channel even when it isn't newer.
 
+## Language packs
+
+The firmware downloads some files instead of embedding them. `Buildscripts/CDN/upload-remote-assets.py` uploads them to `firmware-data/<version>/` on the CDN, with the version of `version.txt`. The publish action runs it, and it can run locally (`--dry-run` lists what it would upload):
+
+| Files | CDN path |
+|---|---|
+| `Data/system_resources/` and `Devices/<id>/system_resources/`, e.g. the TTF fonts | `firmware-data/<version>/<folder>/<name>-<crc32>.<ext>` |
+| The language packs that `Buildscripts/language-pack.py` makes | `firmware-data/<version>/language-packs/<locale>-<id>.tar` and `.json` |
+
+Every name contains the CRC32 of the file or of what it's made from, so a name never gets other content and existing files are skipped. Development builds share the same version (e.g. `0.8.0-dev`), so a pack is named by its **id**: the CRC32 of its translations, characters, source font and its entry in `Buildscripts/languages.py`. The firmware build computes the same id and downloads exactly that pack, so a newer build with other translations can't get a pack that doesn't match it, and builds with the same translations share their packs. `PACK_FORMAT` in `Buildscripts/languages.py` changes every id: bump it when the content or the layout of a pack changes.
+
+- `<locale>-<id>.json` has the size and the CRC32 of the archive. The firmware reads it first, to show the size and to check the download. It's uploaded after its archive.
+- A pack contains `pack.properties` with its locale, id and format. The firmware checks it after extracting, and it keeps using an installed pack of an older id with the same format until the new one is installed.
+- Making the packs needs `pip install fonttools`, which the publish action installs. The firmware build doesn't need it.
+
 ## Making a release
 
 1. Set the version in `version.txt` (e.g. `0.8.0`).

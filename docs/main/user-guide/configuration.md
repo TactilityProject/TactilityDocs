@@ -19,9 +19,26 @@ General system settings are stored in `system.properties` which is loaded from `
 Location: `/{user_data}/settings/system.properties`
 
 Properties:
-- `language`: The locale that determines the language. The default is "en-US". Supported languages: en-US, en-GB, nl-NL, fr-FR, es-ES, de-DE. It can be changed in **Settings → Language**.
+- `language`: The locale that determines the language. The default is "en-US". Supported languages: en-US, en-GB, nl-NL, fr-FR, es-ES, de-DE, zh-CN, zh-TW, ja-JP and ko-KR. It can be changed in **Settings → Language** (see [Languages](#languages)).
 - `timeFormat24h`: Determines the format of the time in the top bar. Supported values: "true" or "false". The default value is "true".
 - `dateFormat`: Determines how dates are displayed (e.g. "MM/DD/YYYY" or "DD/MM/YYYY").
+
+## Setup
+
+The Setup app runs at the first boot. It runs again after an update that changed it, also when Tactility was updated from an older version. It starts with the settings that were saved before: the language, the time zone and the app location access are picked already, and the lists scroll to them. A language whose language pack isn't installed is shown with the texts that are built into the firmware, and its pack is downloaded in a step after the Wi-Fi step. When that download fails, the step shows the error and a **Retry** button. Going back to the Wi-Fi step and continuing tries the download again.
+
+## Languages
+
+English is part of the firmware. Every other language is a **language pack**, which **Settings → Language** downloads when you pick the language. The download needs Wi-Fi.
+
+- Simplified Chinese, Traditional Chinese, Japanese and Korean packs have a font of their own. They are only offered on devices with PSRAM that can change fonts. Their text is never smaller than 14 pixels, and large text uses the size of the regular text.
+- A pack is made for one firmware build. After a firmware update with other translations, the installed pack keeps working: texts that are new show in English. A notification offers the new pack, downloads it when Wi-Fi connects, and asks to restart when it's installed. Its text is in your language. When the pack is missing completely, the system shows English until the new pack is installed.
+- Without Wi-Fi, put the pack on an SD card as `languages/<locale>.tar`, e.g. `languages/ja-JP.tar`. It is used instead of a download when it's the pack of the firmware that the device runs. The packs are on the CDN, see [Releases](../os-development/releases.md#language-packs).
+- Installed packs are in `/{user_data}/system/languages/` (the font and `pack.properties`) and `/{user_data}/system/translations/<domain>/<locale>.tlc` (the translations).
+
+## Fonts
+
+**Settings → Appearance → Manage fonts** opens the Fonts app. It sets the font size and the regular and monospace fonts. The firmware contains the system fonts in the device's default size only: to use another size, download the system fonts in the Fonts app first. Fonts that you download or that are part of a language pack are listed there too, with a button that deletes them.
 
 ## Kernel
 

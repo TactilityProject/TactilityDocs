@@ -39,3 +39,11 @@ User interfaces should scale well for everything between very large (e.g. 1280x7
 ## Coding Style
 
 Detailed coding style can be found in the project's `CODING_STYLE_C.md` and `CODING_STYLE_CPP.md` files.
+
+### Firmware size
+
+Don't use `std::format`, `std::stringstream`, `std::ifstream`/`std::ofstream`, `<iostream>`, `<regex>`, `std::locale` or `std::to_chars`/`std::from_chars` with floating point numbers in firmware code. They link the locale, stream and floating point formatting code of libstdc++, which takes about 200 KiB: a lot on devices with 4 MB of flash, which have an app partition of 4032 KiB.
+
+Use `snprintf()` or `tt::string::format()` instead. It's in `<tactility/string/Format.hpp>` of the kernel, takes a `printf` format and returns a `std::string`. Use the C file functions (`fopen()`, `fgets()`, `fwrite()`) for files.
+
+The ESP32 build checks this after linking: `Buildscripts/check-libstdcxx.py` reads the linker map, and the build fails when that code is linked. The error names the object and the symbol that need it. Tests and the simulator aren't checked.

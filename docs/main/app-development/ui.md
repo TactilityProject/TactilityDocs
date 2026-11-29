@@ -145,6 +145,8 @@ window_manager_alert_dialog(app_instance_id, "Delete file", "This can't be undon
 ```
 
 - `window_manager_file_dialog()` picks files or folders, see [File dialog](#file-dialog).
+- `window_manager_progress_dialog()` shows the progress of work that your app does, see [Progress dialog](#progress-dialog).
+- `window_manager_emoji_dialog()` lets the user pick an emoji, e.g. for a chat message. The result function gets it as UTF-8, or `NULL` when the dialog was dismissed. The text font shows emoji through its emoji fallback font.
 - `window_manager_alert_dialog()` shows a title, a message and buttons. `window_manager_input_dialog()` adds a text field and the buttons OK and Cancel. The result function gets `confirmed` and the text. Enter in the text field acts as OK. `window_manager_selection_dialog()` shows a list of items and gives the index of the selected one. With one item, nothing is shown and the result is that item.
 - The calls don't block, so you can call them from any task and from LVGL callbacks. The texts are copied.
 - Only one dialog is shown at a time, and your app needs a window that is topmost. Otherwise the call fails with `ERROR_RESOURCE_BUSY` or `ERROR_INVALID_STATE`.
@@ -153,6 +155,30 @@ window_manager_alert_dialog(app_instance_id, "Delete file", "This can't be undon
 - When your app removes its window while a dialog is shown, the dialog is closed without calling the result function, so it never sees your freed state.
 
 The built-in dialog apps ([System dialogs](fundamentals.md#system-dialogs)) are deprecated. They still work for apps that start them by id.
+
+### Progress dialog
+
+`window_manager_progress_dialog()` shows a title, a spinner, an optional progress bar and an optional cancel button below it, while your app does work such as a download:
+
+```c
+static void on_cancel(WindowProgressDialogId id, void* user_data) {
+    // Runs on the dialog's own task, after the dialog is gone
+    Context* ctx = user_data;
+    if (id == ctx->progress_dialog) {
+        task_event_group_signal(ctx->event_group, ctx->cancel_bit);
+    }
+}
+
+WindowProgressDialogId id = 0;
+window_manager_progress_dialog(app_instance_id, "Downloading...", "Cancel", on_cancel, ctx, &id);
+window_manager_progress_dialog_set_progress(id, 40);      // percent, negative hides the bar
+window_manager_progress_dialog_set_title(id, "Installing...");
+window_manager_progress_dialog_close(id);                 // when the work is done
+```
+
+- Your app updates the dialog and closes it. Clicking the backdrop doesn't close it. Escape acts as the cancel button when there is one.
+- The calls with the id do nothing once the dialog is gone, so a late update from a worker task is harmless.
+- `on_cancel` gets the id of the dialog. A cancel can arrive after your app moved on to its next job: compare the id with the dialog of the current job, as above, so a late cancel doesn't stop the wrong job. Pass `NULL` as the label for a dialog without a cancel button.
 
 ### File dialog
 

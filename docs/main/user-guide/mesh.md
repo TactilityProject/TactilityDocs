@@ -107,6 +107,7 @@ The remove icon in a channel's chat leaves the channel. Meshtastic's primary cha
 A channel that you join or create gets the next free number, after the primary channel.
 
 **Chat**
+- The emoji button next to the message field opens a list of emoji to add to the message. Emoji show in monochrome.
 - Messages show their state: queued, sent, delivered (acknowledged direct messages), or failed (no acknowledgement in time). Channel messages stay "sent", as they aren't acknowledged.
 - Join and create need mesh to be running. The apps tell you the state when it isn't.
 

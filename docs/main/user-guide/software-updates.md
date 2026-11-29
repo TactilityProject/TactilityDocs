@@ -32,6 +32,8 @@ You can leave the Software app while it installs. The update continues in the ba
 
 When the update is installed, the app offers to restart. The update runs from the next start. Keep the device powered on until the update is installed.
 
+After an update, the Setup app can run again when it changed, starting with your current settings. When your language pack doesn't match the new firmware, a notification offers the new pack (see [Languages](configuration.md#languages)).
+
 The running firmware isn't touched until the restart:
 - When the download or the writing fails, the device keeps its current firmware. Press **Update** to try again.
 - When the new firmware doesn't finish starting (for example it crashes), the device goes back to the previous firmware at the next restart.
