@@ -66,6 +66,8 @@ The simulator's devicetree (`Devices/simulator/simulator.dts`) has mock devices 
 | `mock,bluetooth` | Bluetooth with three nearby peers (a keyboard, a gamepad and a speaker). Scanning, pairing and connecting succeed instantly. Pairing is not stored |
 | `mock,radio` | A packet radio, e.g. LoRa. Mock radios in the same process with the same settings receive each other's transmissions |
 
+The simulator shares its SDL drivers (`Drivers/sdl-module`) with [Linux Desktop](linux-desktop.md), which runs Tactility on Linux computers with the hardware of the computer instead of mock devices.
+
 ## Building
 
 ## Building on Windows 11 (with WSL + Ubuntu)

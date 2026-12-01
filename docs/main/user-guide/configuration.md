@@ -12,6 +12,10 @@ Properties:
 - `launcherAppId`: The application identifier for the launcher app. This parameter is required. The default is "Launcher".
 - `autoStartAppId`: An optional application to start after the launcher is started. This parameter is optional. There is no default value.
 
+### Boot logo
+
+Place a PNG image at `/{user_data}/boot.png` to replace the Tactility logo on the boot screen. It is shown at its own size, centered, and transparent pixels show the background. Pick a size that fits the display, as the image isn't scaled. A large image slows down the boot: a warning is logged when reading and showing it takes more than half a second. A file larger than 512 KiB, or one that doesn't fit in memory or can't be decoded, is skipped and the Tactility logo is shown instead. The logo of the USB mass storage mode isn't replaced.
+
 ## System
 
 General system settings are stored in `system.properties` which is loaded from `/{user_data}/settings`
@@ -25,7 +29,31 @@ Properties:
 
 ## Setup
 
-The Setup app runs at the first boot. It runs again after an update that changed it, also when Tactility was updated from an older version. It starts with the settings that were saved before: the language, the time zone and the app location access are picked already, and the lists scroll to them. A language whose language pack isn't installed is shown with the texts that are built into the firmware, and its pack is downloaded in a step after the Wi-Fi step. When that download fails, the step shows the error and a **Retry** button. Going back to the Wi-Fi step and continuing tries the download again.
+The Setup app runs at the first boot. Each step has its own version: after an update that changed some of the steps, the Setup runs again with only those steps, and its welcome page says "Let's update some settings" instead of "It's time to set up". Steps that this device doesn't have, like the satellite time step without a GPS, never make it run. The steps that were done are saved in `/{user_data}/.setup_complete`, as a `step=version` line per step. A device that completed the Setup of an older firmware doesn't run it again. It starts with the settings that were saved before: the language, the time zone and the app location access are picked already, and the lists scroll to them. A language whose language pack isn't installed is shown with the texts that are built into the firmware, and its pack is downloaded in a step after the Wi-Fi step. When that download fails, the step shows the error and a **Retry** button. Going back to the Wi-Fi step and continuing tries the download again.
+
+## Time zone
+
+The time zone is set in the Setup app or in **Settings → Time & Date**. It's saved in `/{user_data}/settings/time.properties`:
+- `tz_name`: the name of the time zone, e.g. `Europe/Amsterdam`.
+- `tz_code`: its rules as a POSIX `TZ` string, e.g. `CET-1CEST,M3.5.0,M10.5.0/3`.
+- `tz_version`: the version of the time zone database (tzdata) that the rules are from, e.g. `2026e`.
+
+The firmware contains the time zone database. After an update with a newer version, the rules of the saved time zone are looked up again at boot, so changes like a country that stops changing its clocks are applied without picking the time zone again. A time zone that isn't in the database anymore is removed. Without a time zone, the time is UTC.
+
+## Sound
+
+**Settings → Sound** has a card for the microphone and one for the speaker, each with the device that is used, mute and volume. The switch next to the title of a card turns the microphone or the speaker on or off. The switch in the last card is **Switch to connected devices**.
+
+- **Device**: **Automatic** picks a device that the hardware has. Pick another device to use it whenever it's connected. A device that you picked stays picked while it's disconnected, e.g. USB audio, and is shown as "(disconnected)". Until it's connected again, a device is picked automatically.
+- **Switch to connected devices**: when this is on, a device that is connected after the device booted, like a USB headset, is used for playback and recording. Turn it off to keep the device that you picked.
+- Volume and mute are saved for each device separately, also for devices that are disconnected.
+
+The settings are in `/{user_data}/service/tactility.sound/settings.properties`:
+- `switchToNewDevices`: `true` or `false`. The default is `true`.
+- `input.default`, `output.default`: the name of the device that is used, or empty to pick one automatically.
+- `input.enabled`, `output.enabled`: `true` or `false`.
+- `device.<name>.input.volume`, `device.<name>.output.volume`: 0 to 100. The defaults are 90 for input and 50 for output.
+- `device.<name>.input.muted`, `device.<name>.output.muted`: `true` or `false`.
 
 ## Languages
 
@@ -34,6 +62,7 @@ English is part of the firmware. Every other language is a **language pack**, wh
 - Simplified Chinese, Traditional Chinese, Japanese and Korean packs have a font of their own. They are only offered on devices with PSRAM that can change fonts. Their text is never smaller than 14 pixels, and large text uses the size of the regular text.
 - A pack is made for one firmware build. After a firmware update with other translations, the installed pack keeps working: texts that are new show in English. A notification offers the new pack, downloads it when Wi-Fi connects, and asks to restart when it's installed. Its text is in your language. When the pack is missing completely, the system shows English until the new pack is installed.
 - Without Wi-Fi, put the pack on an SD card as `languages/<locale>.tar`, e.g. `languages/ja-JP.tar`. It is used instead of a download when it's the pack of the firmware that the device runs. The packs are on the CDN, see [Releases](../os-development/releases.md#language-packs).
+- The names of the built-in apps in the Launcher are translated too.
 - Installed packs are in `/{user_data}/system/languages/` (the font and `pack.properties`) and `/{user_data}/system/translations/<domain>/<locale>.tlc` (the translations).
 
 ## Fonts

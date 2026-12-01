@@ -52,10 +52,10 @@ if (app_paths_get_user_data_path(APP_ID, "settings.properties", path, sizeof(pat
 
 - `preferences_open()` reads the file into memory, and creates the folder when needed.
 - `preferences_opt_*()` read a value: they return `false` and leave the output unchanged when the key doesn't exist, so initialize it with a default first. `preferences_has_*()` checks whether a key exists.
-- `preferences_put_*()` change values in memory. **They're only written to the file by `preferences_close()`.**
+- `preferences_put_*()` change values in memory, and `preferences_remove()` removes a key of any type. **They're only written to the file by `preferences_close()`.**
 - Types: `bool`, `int32`, `int64` and strings.
 
-For your own key-value files, `<tactility/properties_file.h>` reads and writes plain `.properties` files with string values.
+For your own key-value files, `<tactility/properties_file.h>` reads and writes plain `.properties` files with string values. `properties_file_remove()` removes a key.
 
 ## Files
 

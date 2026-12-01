@@ -23,11 +23,13 @@ It includes headers for `app-module`, `lvgl-module`, TactilityKernel and more. I
 
 Apps are usually distributed as a package: a file with an `.app` extension. This is a tar file that contains:
 - The package manifest (`manifest.properties`): metadata such as the package id, its version and the apps it contains (see [Manifest.properties](#manifestproperties))
-- The binaries, one per app, per module and per target platform, under `bin/<platform>/<binary>.elf` (e.g. `bin/esp32s3/helloworld.elf`). Simulator builds use `.so` instead of `.elf`.
+- The binaries, one per app, per module and per target platform, under `bin/<platform>/<binary>.elf` (e.g. `bin/esp32s3/helloworld.elf`). Builds for Linux and macOS (the simulator and [Linux Desktop](../user-guide/linux-desktop.md)) use `.so` instead of `.elf`, under `bin/linux-x86_64/`, `bin/linux-aarch64/` or `bin/macos-arm64/`.
 - An optional `assets/` folder
 - An optional icon for the launcher: `icon.svg` and `icon_mono.svg` (see [Icons](#icons))
 
 A package can contain more than one app. For example, a game and its settings app can be installed and updated together.
+
+A package that has binaries must have the ones for the platform of the device. Otherwise, installing is refused (the App Hub shows "Not compatible with this device"), whatever `target.platforms` says. An empty `bin/<platform>/` folder doesn't count.
 
 A package can also contain kernel modules, for functionality that runs in the background and that apps can use. See [Modules in a Package](modules.md).
 
@@ -196,11 +198,11 @@ The window manager deletes and recreates the window's widgets when another windo
 
 The [simulator](../os-development/simulator.md) runs Tactility on your computer (Linux, or WSL on Windows). Building and testing an app there is much faster than flashing and testing on a device, and it's easier to debug.
 
-1. Add `posix-x86_64` to the app's `target.platforms` in `manifest.properties`.
+1. Add the platform of your computer to the app's `target.platforms` in `manifest.properties`: `linux-x86_64`, `linux-aarch64` or `macos-arm64`.
 2. Start the simulator, and turn on the development server in its Settings app (Settings -> Development).
 3. Build, install and run the app on the simulator, just like on a device, with `localhost` as the host:
    ```bash
-   ./tt app bir --host localhost --architecture posix-x86_64
+   ./tt app bir --host localhost --architecture linux-x86_64
    ```
 
 Test on a real device before releasing your app, as some things only exist there or behave differently on hardware, such as a device's specific drivers, its memory limits and its display.
@@ -227,7 +229,7 @@ app.0.binary=helloworld
 
 - `manifest.version`: required manifest format version: `0.3`
 - `target.sdk`: required version of the Tactility SDK that the package is built for (e.g. `0.8.0`)
-- `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32c6`, `esp32p4` and `posix-x86_64` (the simulator)
+- `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32c6`, `esp32p4` and, for the simulator and [Linux Desktop](../user-guide/linux-desktop.md), `linux-x86_64`, `linux-aarch64` and `macos-arm64`. `all` stands for every platform that the SDK is installed for. The value has at most 64 characters, so use `all` rather than listing every platform
 - `id`: required package id (e.g. `tactility.helloworld`)
 - `version.name`: required version text (e.g. `0.1.0`)
 - `version.code`: required version number, which must increase with every release

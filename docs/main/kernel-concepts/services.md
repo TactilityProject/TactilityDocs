@@ -6,7 +6,7 @@ A service is a long-running part of the system that works in the background, ind
 |---|---|
 | `tactility.statusbar` | Updates the statusbar icons (Wi-Fi, battery, SD card, etc.) |
 | `development-server` | The development server (`development-module`): remote shell, file transfer, and installing and running apps over the network (see [Remote Access](../user-guide/remote-access.md)) |
-| `tactility.audio` | Audio input and output, volume and mute |
+| `tactility.sound` | Audio input and output, volume and mute |
 | `tactility.rtctime` | Keeps the system time in sync with a real-time clock |
 | `tactility.displayidle`, `tactility.keyboardidle` | Turn off the display and keyboard backlight after a period without activity |
 | `tactility.memorychecker` | Warns in the statusbar when memory gets low |
@@ -26,7 +26,7 @@ A service is described by a `ServiceManifest` (`<service/manifest.h>` in `servic
 
 ```c
 struct ServiceManifest {
-    const char* id;                  // unique id, e.g. "tactility.audio"
+    const char* id;                  // unique id, e.g. "tactility.sound"
     ServiceCreate create_service;    // allocates the service's data
     ServiceDestroy destroy_service;  // frees that data
     ServiceOnStart on_start;         // optional: starts the service's work

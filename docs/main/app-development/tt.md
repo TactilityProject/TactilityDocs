@@ -73,11 +73,23 @@ Options:
 
 | Option | Purpose |
 |---|---|
-| `-a`, `--architecture <platform>` | Build only this platform, e.g. `esp32s3`. Without it, all of the manifest's `target.platforms` are built |
+| `-a`, `--architecture <platform>` | Build only this platform, e.g. `esp32s3` or `linux-aarch64`. Without it, all of the manifest's `target.platforms` are built |
 | `-p`, `--path <folder>` | The app's folder, when it isn't the current folder |
 | `-h`, `--host <hostname>` | The device to use |
 | `--skip-build` | Skip the compiler steps |
 | `--verbose` | Show more output |
+
+## Building for Linux
+
+The platforms `linux-x86_64`, `linux-aarch64` and `macos-arm64` are for the simulator and for [Linux Desktop](../user-guide/linux-desktop.md). Their binaries are shared objects (`.so`) that the running Tactility loads.
+
+```bash
+./tt app build --architecture linux-aarch64
+```
+
+`tt` builds a platform with the compiler of your computer when your computer has that platform. The other Linux platform is built in a container (podman or docker must be installed): the SDK of `linux-aarch64` contains the recipe of the container in its `Toolchain/` folder. `tt` creates the container image once per SDK version (`tactility-sdk-<platform>:<version>`), then mounts your app and the SDK into it, and builds as your user. The binary is built against the libraries of Debian 12, so it runs on Debian 12 and newer.
+
+Install and run these apps like the apps for the simulator, with the host of the computer that runs Tactility (see [Developing with the simulator](fundamentals.md#developing-with-the-simulator)).
 
 ## Starting a new app
 

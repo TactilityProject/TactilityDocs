@@ -63,7 +63,7 @@ Press the button next to **Update channel** to choose another one. After a switc
 
 Main only has builds after an official release that publishes them. Until then, the app tells you that Main isn't available yet, and you can use Beta.
 
-The Develop channel is hidden. Tap the channel name 5 times within 3 seconds to switch to it. It stays listed while you use it.
+The Develop channel is hidden. Tap the channel name 5 times within 3 seconds to switch to it. Without a touch screen, select it with the arrow keys and press Enter 5 times. It stays listed while you use it.
 
 ## App Hub Repositories
 

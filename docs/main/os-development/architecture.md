@@ -21,10 +21,14 @@ Secondary driver modules are located at `Modules/`.
 
 Drivers are based on the Linux driver subsystem model described in [Driver](../kernel-concepts/driver.md): modules register drivers, drivers bind to [devices](../kernel-concepts/device.md) via `compatible` strings from the [devicetree](../kernel-concepts/devicetree.md).
 
+### Audio and sound
+
+Code at the kernel level is named **audio**: the `AUDIO_CODEC_TYPE` and `AUDIO_STREAM_TYPE` device types in TactilityKernel, the codec drivers and `Drivers/audio-stream-module`. Systems built on top of it are named **sound**: `Modules/sound-module` (device choice and settings), the `tactility.sound` service (`Tactility/Source/service/sound/`) and the Sound settings app. New code follows the same split.
+
 ## Platform Abstraction
 
 - `Platforms/platform-esp32/` — ESP-IDF specific implementations
-- `Platforms/platform-posix/` — POSIX simulator implementations (SDL for display)
+- `Platforms/platform-posix/` — POSIX implementations for the simulator and [Linux Desktop](linux-desktop.md): the FreeRTOS host, UART, I2C and Linux GPIO. The simulator and Linux Desktop get their display from `Drivers/sdl-module` (SDL)
 
 ## Build System
 

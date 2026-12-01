@@ -36,6 +36,8 @@ An internal app needs its own domain folder in `Translations/`, with one `.po` f
 
 The firmware loads the translations of an internal app when the app starts, and unloads them when its last instance ends. Which domains an app uses is listed in `Tactility/Source/i18n/AppTranslations.cpp`: add your app's id there, or its texts stay in English. Outside of its app, e.g. on the Setup pages, a domain only has the translations that are built into the firmware. Use `tr_noop("text")` for texts in constant tables and `tr(table[i])` where they are shown.
 
+The names of the internal apps, which the Launcher shows, are in the `apps` domain (`Translations/apps/`). Apps from packages keep the name of their manifest.
+
 Texts that several internal apps share ("Brightness", "Never", colour names) belong in the `tactility` domain. An app's domain falls back to it, as an external app's domain does. Tactility's own texts are in `Translations/tactility/<locale>.po`.
 
 ## Translating text

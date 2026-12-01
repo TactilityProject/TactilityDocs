@@ -6,6 +6,7 @@ The drivers in the project are:
 - `esp32_wifi` (`Platforms/platform-esp32`): the Wi-Fi of the chip, or of the co-processor on boards with ESP-Hosted.
 - `esp32_wifi_pinned`: wraps `esp32_wifi` and runs the calls that change the Wi-Fi state on the core that ESP-IDF needs. It passes everything else on.
 - `mock_wifi` (`Drivers/mock-drivers-module`): a fake radio for the simulator.
+- `networkmanager_wifi` (`Drivers/networkmanager-module`): the Wi-Fi of a Linux computer, through NetworkManager (see [Linux Desktop](../os-development/linux-desktop.md)). It has no access point: `wifi_access_point_start()` returns `ERROR_NOT_SUPPORTED`.
 
 ## Radio and station
 
