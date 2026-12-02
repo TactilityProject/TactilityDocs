@@ -41,6 +41,41 @@
     });
   }
 
+  // Downloads of the builds for computers: <ul class="downloads"><li data-device="id">Label</li></ul>.
+  // The manifest firmware/<channel>/<id>.json of the CDN names the zip of the build.
+  var cdn = "https://cdn.tactilityproject.org/firmware/";
+  var channels = [["stable", "Release"], ["snapshot", "Beta"]];
+  function size(bytes) {
+    return (bytes / 1048576).toFixed(1) + " MB";
+  }
+  [].forEach.call(document.querySelectorAll(".downloads [data-device]"), function (item) {
+    var links = document.createElement("span");
+    links.className = "downloads-links";
+    item.appendChild(links);
+    channels.forEach(function (channel) {
+      var entry = document.createElement("span");
+      entry.textContent = channel[1] + ": …";
+      links.appendChild(entry);
+      fetch(cdn + channel[0] + "/" + item.dataset.device + ".json")
+        .then(function (response) {
+          if (!response.ok) throw new Error(response.status);
+          return response.json();
+        })
+        .then(function (manifest) {
+          var link = document.createElement("a");
+          link.href = cdn + channel[0] + "/" + manifest.file;
+          link.textContent = manifest.version + " (" + size(manifest.size) + ")";
+          link.title = "SHA-256: " + manifest.sha256;
+          entry.textContent = channel[1] + ": ";
+          entry.appendChild(link);
+        })
+        .catch(function () {
+          entry.textContent = channel[1] + ": not available";
+          entry.className = "unavailable";
+        });
+    });
+  });
+
   // Search in the pages of one version, with the Pagefind index of the build
   var search = document.querySelector(".search");
   if (!search) return;

@@ -44,13 +44,20 @@ Buildscripts/build-linux.sh <aarch64|x86_64> [device] [build_dir] [targets...]
 For example, `Buildscripts/build-linux.sh aarch64` builds `linux-desktop` for 64-bit ARM into `build-linux-aarch64`. The targets default to `Tactility`.
 
 The recipe is in `Buildscripts/linux/`:
-- `Containerfile`: GCC 14 from Debian trixie, which C++23 needs, with the libraries of Debian bookworm as the sysroot. The binary therefore needs glibc 2.36 at the most. The architecture is a build argument. The sysroot stage of aarch64 runs under qemu on an x86-64 host, which is only slow once.
+- `build-image.sh <engine> <architecture> <image>`: builds the images below, in this order. `build-linux.sh` and `tt` both use it.
+- `Containerfile.sysroot`: the libraries and headers of Debian bookworm for the target architecture. The platform is passed on the command line (`--platform linux/arm64`), because older container engines, such as the podman of the GitHub runners, ignore it in a Containerfile and then use the host's architecture. The file checks the architecture and fails when it's wrong. It runs under qemu when the architecture isn't the host's, which is only slow once.
+- `Containerfile`: GCC 14 from Debian trixie, which C++23 needs, with the sysroot copied from the first image. The binary therefore needs glibc 2.36 at the most. The architecture is a build argument.
 - `toolchain.cmake`: uses the sysroot, links libstdc++ statically, and puts the sysroot's library folder before the compiler's own.
 - `isoc23_compat.c`: the static libstdc++ of GCC 14 calls the C23 variants of `strtol` and friends, which glibc 2.36 doesn't have. This forwards them to the classic ones.
 
-`Buildscripts/release-linux-desktop.sh <build_dir> <target_path>` packages the build with `install.sh`, the icon and the version. The "Build Linux Desktop" job of the build workflow does both for `aarch64` and `x86_64`, and uploads `Tactility-linux-desktop-<architecture>.tar.gz` as a workflow artifact.
+`Buildscripts/release-linux-desktop.sh <build_dir> <target_path>` packages the build with `install.sh`, the icon and the version. The "Build Linux Desktop" job of the build workflow does both for `aarch64` and `x86_64`, and uploads `Tactility-linux-desktop-<architecture>.tar.gz` as the workflow artifact `LinuxDesktop-<architecture>`.
 
-## Components
+## Publishing
+
+The simulator (`simulator-linux-x86_64`, `simulator-macos-arm64`) and the Linux desktop builds (`linux-desktop-aarch64`, `linux-desktop-x86_64`) are published to the CDN with the firmwares, to `firmware/<channel>/<device id>.json`. The manifest has the name, version, git commit, creation time, and the `file`, `size` and `sha256` of a single zip. They're not listed in `index.json`, which is for the firmwares that the web installer flashes.
+
+The zip is named `<device id>-<commit>-Tactility.zip`, so every build has files of its own and a manifest that was read before the next publish still refers to existing files. The uploader keeps the files of the newest build and of one older build, and deletes the rest. The zips are made by `Buildscripts/CDN/generate-firmware-files.py` from the artifacts `Simulator-<os>-<architecture>` and `LinuxDesktop-<architecture>`, and mark `Tactility` and `*.sh` as executable again, as workflow artifacts lose permissions.
+
 
 | Project | Purpose |
 |---|---|

@@ -15,9 +15,22 @@ It's the same Tactility, with the hardware of the computer:
 - `libdbus-1`, which desktop distributions have installed already.
 - NetworkManager and BlueZ for Wi-Fi and Bluetooth. Tactility works without them, but has no Wi-Fi or Bluetooth then.
 
+## Downloading
+
+Download the zip for your computer. The Release is the latest official version, and the Beta is the latest development version.
+
+<ul class="downloads">
+  <li data-device="linux-desktop-aarch64">ARM64 (Raspberry Pi 3 and newer, with a 64-bit OS)</li>
+  <li data-device="linux-desktop-x86_64">x86-64 (most PCs and laptops)</li>
+</ul>
+
+The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/` (and `snapshot/` for the Beta), named in `linux-desktop-aarch64.json` and `linux-desktop-x86_64.json`.
+
+To try Tactility on Linux or macOS with imitated hardware instead, download the [Simulator](../os-development/simulator.md#downloading-the-official-simulator-build).
+
 ## Installing
 
-Extract the archive of your architecture: `Tactility-linux-desktop-aarch64.tar.gz` or `Tactility-linux-desktop-x86_64.tar.gz`. It contains:
+Extract the zip of your architecture. It contains a folder with:
 
 | File | Purpose |
 |---|---|
