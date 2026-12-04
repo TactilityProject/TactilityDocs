@@ -8,11 +8,7 @@ Other Espressif SOCs might also compile, but aren't officially supported yet.
 
 ## Memory
 
-External memory (PSRAM/SPIRAM) goes a long way. External memory is not a hardware requirement,
-but if you want to run WiFi then you might run into memory issues unless you apply strict memory settings for your device.
-
-When you don't have external memory available, it's advised to put more code into ROM instead of IRAM.
-Use existing ESP32 sdkconfig configurations as a reference.
+A device must have external memory (PSRAM/SPIRAM). Devices without it don't have enough memory for features such as Wi-Fi and the App Hub, so they are not accepted.
 
 ## Display
 
