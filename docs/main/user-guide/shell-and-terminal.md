@@ -10,6 +10,29 @@ Open the Terminal app from the Launcher. It's meant for devices with a keyboard:
 - On devices without external RAM, the terminal takes over the whole screen, as the window needs too much memory. Without a keyboard attached, touch the screen to exit.
 - Type `exit` to close the shell and the terminal.
 
+### Keys
+
+| Key | Sends |
+|---|---|
+| Arrow keys, **Home**, **End** | Their escape sequences. In application cursor key mode, `ESC O` instead of `ESC [` |
+| **Delete** | `ESC [ 3 ~` |
+| **Backspace** | `DEL` (0x7F) |
+| **Enter** | Carriage return (`\r`) |
+| **Ctrl** + letter | The control character, e.g. `Ctrl+C` is 0x03 |
+| **Alt** + key | `ESC` followed by the key |
+| **Ctrl+Up**, **Ctrl+Down** | Scroll through the lines that scrolled off the screen. Any other key returns to the bottom |
+
+Page Up, Page Down, Insert and the function keys aren't supported.
+
+### Characters
+
+The terminal decodes UTF-8 and draws these characters:
+
+- ASCII and Latin-1 (e.g. `é`, `ü`, `°`)
+- Box drawing (`─ │ ┌ ┼`) and block elements (`█ ▄ ░`)
+
+Other characters show as an empty box. Emoji and other characters outside the Basic Multilingual Plane show as `�`. Wide characters (e.g. Chinese, Japanese and Korean) take one column instead of two, so they aren't aligned.
+
 ## Using the shell
 
 The shell is a small POSIX-style shell, similar to `sh`:
@@ -126,3 +149,44 @@ An app becomes a shell command when its manifest marks it as headless (`app.0.he
 - Return `0` from `main()` for success.
 
 See [Fundamentals](../app-development/fundamentals.md) for the manifest, and the CoreUtils example in [TactilityApps](https://github.com/TactilityProject/TactilityApps).
+
+### Terminal capabilities
+
+The terminal is compatible with a subset of xterm, enough for most full screen programs. Output goes through the escape sequences below. Input is raw: every key arrives right away, without echo or line editing by the terminal.
+
+- **Screen size:** `ioctl(STDOUT_FILENO, TIOCGWINSZ, &size)` reports the columns and rows. Asking for the cursor position after moving it to the bottom right (`ESC [ 999;999 H` then `ESC [ 6 n`) works too.
+- **Colours:** the 16 standard colours (`30`-`37`, `40`-`47`, `90`-`97`, `100`-`107`), the 256 colour palette (`38;5;N`, `48;5;N`) and truecolor (`38;2;R;G;B`, also with colons). Truecolor is shown as the closest of the 256 colours.
+- **Text attributes:** bold (`1`, which brightens colours 0-7), reverse video (`7`), and resetting them (`0`, `22`, `27`, `39`, `49`). Underline, italic, dim and blinking text aren't supported, and are ignored.
+
+Control sequences (`ESC [` ... ):
+
+| Sequence | Purpose |
+|---|---|
+| `A`, `B`, `C`, `D` | Move the cursor up, down, right or left |
+| `H`, `f` | Move the cursor to a row and column |
+| `G`, `` ` ``, `d` | Move the cursor to a column, or to a row |
+| `J` (0, 1, 2), `K` (0, 1, 2) | Erase in the screen or the line |
+| `X`, `@`, `P` | Erase, insert or delete characters |
+| `L`, `M` | Insert or delete lines |
+| `S`, `T` | Scroll up or down |
+| `r` | Set the scroll region |
+| `b` | Repeat the last character |
+| `s`, `u` | Save and restore the cursor |
+| `m` | Colours and text attributes |
+| `6 n` | Report the cursor position |
+| `c`, `> c` | Report the device attributes (a VT220) |
+| `? 1 h/l` | Application cursor keys |
+| `? 7 h/l` | Wrap at the end of the line |
+| `? 25 h/l` | Show or hide the cursor |
+| `? 47 h/l`, `? 1047 h/l`, `? 1049 h/l` | Alternate screen (`1049` also saves the cursor) |
+
+Escape sequences (`ESC` ... ):
+
+| Sequence | Purpose |
+|---|---|
+| `7`, `8` | Save and restore the cursor and colours |
+| `D`, `M`, `E` | Line feed, reverse line feed, new line |
+| `c` | Reset the terminal |
+| `( 0`, `( B`, `) 0`, `) B` | Select the line drawing or ASCII character set for G0 or G1. `SO` and `SI` switch between them |
+
+Other sequences, such as window titles (`ESC ]`), mouse reporting and bracketed paste, are ignored without being printed.
