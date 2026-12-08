@@ -6,14 +6,14 @@ C++23 compiler. If you're running Ubuntu, this means you need Ubuntu 24.04 or ne
 
 ## Downloading the official Simulator build
 
-The Release is the latest official version, and the Beta is the latest development version.
+Stable is the latest official release, Beta is the next release for testing, and Develop has the latest changes, which can break things. See [Release Channels](../release-channels.md).
 
 <ul class="downloads">
   <li data-device="simulator-linux-x86_64">Linux (x86-64)</li>
   <li data-device="simulator-macos-arm64">macOS (Apple silicon)</li>
 </ul>
 
-The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/` (and `snapshot/` for the Beta), named in `simulator-linux-x86_64.json` and `simulator-macos-arm64.json`.
+The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `snapshot/` (for Develop), named in `simulator-linux-x86_64.json` and `simulator-macos-arm64.json`.
 
 To run Tactility on a Linux computer with its own hardware, such as a Raspberry Pi, see [Linux Desktop](../user-guide/linux-desktop.md) instead.
 

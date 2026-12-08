@@ -17,14 +17,14 @@ It's the same Tactility, with the hardware of the computer:
 
 ## Downloading
 
-Download the zip for your computer. The Release is the latest official version, and the Beta is the latest development version.
+Download the zip for your computer. Stable is the latest official release, Beta is the next release for testing, and Develop has the latest changes, which can break things. See [Release Channels](../release-channels.md).
 
 <ul class="downloads">
   <li data-device="linux-desktop-aarch64">ARM64 (Raspberry Pi 3 and newer, with a 64-bit OS)</li>
   <li data-device="linux-desktop-x86_64">x86-64 (most PCs and laptops)</li>
 </ul>
 
-The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/` (and `snapshot/` for the Beta), named in `linux-desktop-aarch64.json` and `linux-desktop-x86_64.json`.
+The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `snapshot/` (for Develop), named in `linux-desktop-aarch64.json` and `linux-desktop-x86_64.json`.
 
 To try Tactility on Linux or macOS with imitated hardware instead, download the [Simulator](../os-development/simulator.md#downloading-the-official-simulator-build).
 
