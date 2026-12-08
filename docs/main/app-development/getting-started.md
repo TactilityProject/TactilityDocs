@@ -67,7 +67,7 @@ or if you downloaded one of the example apps, you can build it from the app's fo
 
 On Windows, use `.\tt` in PowerShell, or `py tt.py` (see [The tt Tool](tt.md)).
 
-`tt` downloads the TactilitySDK version from the manifest's `target.sdk` automatically. It builds the app for every platform and creates the package in `build/<package id>.app`.
+`tt` downloads the TactilitySDK version from the manifest's `target.sdk` automatically (or from `tactility.properties`, see [The tt Tool](tt.md#sdk-version-of-a-project)). It builds the app for every platform and creates the package in `build/<package id>.app`.
 
 If you have more than one app in your repository, you can specify its path:
 

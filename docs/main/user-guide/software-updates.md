@@ -49,21 +49,38 @@ The running firmware isn't touched until the restart:
 
 ## Update channels
 
-The update channel decides which builds you get:
+The update channel decides which builds you get (see [Release Channels](../release-channels.md)):
 
-| Channel | Builds |
-|---|---|
-| Main | Official releases |
-| Beta | The latest development version (the `main` branch) |
-| Develop | Builds of pull requests. These aren't finished or tested, and can be unstable. |
+| Channel | Builds | Updated |
+|---|---|---|
+| Stable | Official releases. Use this for daily use. | Every 1 to 2 weeks |
+| Beta | The next release, for testing | Every 1 to 2 weeks |
+| Develop | All merged changes, for developers. Can contain breaking changes. | On every change |
+| Snapshot | Test builds of unfinished changes, for developers. Can be unstable. | Now and then |
 
-The channel starts as the channel of the installed firmware. A firmware that you built yourself is on the Develop channel.
+The channel starts as the channel of the installed firmware. A firmware that you built yourself is on the Snapshot channel.
 
 Press the button next to **Update channel** to choose another one. After a switch, the build of the new channel is offered whenever it differs from the installed firmware, also when it is older. Within the same channel, only newer builds are offered.
 
-Main only has builds after an official release that publishes them. Until then, the app tells you that Main isn't available yet, and you can use Beta.
+A channel only has builds after its first release. Until then, the app tells you that it isn't available yet, and you can use Develop.
 
-The Develop channel is hidden. Tap the channel name 5 times within 3 seconds to switch to it. Without a touch screen, select it with the arrow keys and press Enter 5 times. It stays listed while you use it.
+### Channels before 0.8.0
+
+Tactility 0.8.0 renamed the channels. A device moves to the new channel with its next update, and keeps getting the same builds:
+
+| Before | Now |
+|---|---|
+| Main | Stable |
+| Beta | Develop |
+| Develop | Snapshot |
+
+If you picked the channel yourself, the dialog after the update tells you its new name.
+
+### Apps after a channel switch
+
+The App Hub shows the apps for the installed firmware: Stable firmware gets the apps built for Stable, the other channels get the apps built for Beta. Develop and Snapshot can have changes that those apps don't support yet.
+
+When a switch of channel moves the firmware to another version that apps aren't built for, the dialog after the update asks you to update your apps in App Hub. App Hub then offers the matching build of those apps as an update.
 
 ## App Hub Repositories
 

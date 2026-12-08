@@ -23,7 +23,7 @@ If you still use `tactility.py`: run `python tactility.py updateself`, then run 
 `tt` itself is small. Every command, except the built-in `host` and `sdk`, runs a tool that belongs to the TactilitySDK that your app targets:
 
 1. `tt` picks the SDK version, in this order:
-   1. `target.sdk` from `manifest.properties` in the current folder, or else from the first `Apps/*/manifest.properties` or `apps/*/manifest.properties`. A project always decides: when one is found, the other sources are not read or asked.
+   1. `target.sdk` from `manifest.properties` in the current folder, or else from the first `Apps/*/manifest.properties` or `apps/*/manifest.properties`. A manifest without `target.sdk` takes `sdk.version` of `tactility.properties` in its folder or a parent folder, with the suffix of the git branch (see [SDK version of a project](#sdk-version-of-a-project)). A project always decides: when one is found, the other sources are not read or asked.
    2. The version that you set with `tt sdk <version>`, stored in `.tactility/sdk_version` in the current folder.
    3. The Tactility version of the device that you set with `tt host`. `tt` asks the device for it (see [Choosing the device](tt.md#choosing-the-device)).
    4. A question for the SDK version. The answer is stored in `.tactility/sdk_version`, so it's asked once per folder.
@@ -127,6 +127,24 @@ Commands that talk to a device need its host name or IP address (shown in the de
 `tt host` stores the host in `.tactility/device_host` in the current folder, not globally. `tt host` without an argument shows it, or `none`.
 
 After storing the host, `tt host <hostname>` asks the device for its manufacturer, name, id and Tactility version, and prints them. That needs the device's development server to be enabled. When the device answers, its Tactility version is also the SDK version that `tt` uses outside an app project (see [How it works](tt.md#how-it-works)).
+
+## SDK version of a project
+
+A project with several apps sets the SDK version once, in `tactility.properties` in its root, without a suffix:
+
+```properties
+sdk.version=0.8.0
+```
+
+Its manifests leave out `target.sdk`. `tt` adds the suffix of the git branch, so the branches follow the [release channels](../release-channels.md#app-projects):
+
+| Branch | SDK |
+|---|---|
+| `stable` | `0.8.0` |
+| `beta` | The newest published beta SDK of the version (`0.8.0-beta.N`), which `sdk/0.8.0-beta.json` on the CDN names |
+| `main` and other branches | `0.8.0-dev` |
+
+`TT_SDK_CHANNEL` (`develop`, `beta` or `stable`) overrides the branch, for example in CI. The built package contains the full version as `target.sdk`. A manifest that sets `target.sdk` keeps it.
 
 ## Choosing the SDK version outside an app
 

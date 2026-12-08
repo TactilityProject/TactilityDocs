@@ -18,10 +18,22 @@ For a project with an `Apps/` folder (one folder per app, each with a `manifest.
 
 1. Checks on pull requests that every changed app has a higher `version.code` and another `version.name`.
 2. Builds every app with `tt app build`.
-3. Bundles the packages and generates the catalog files. All apps must target the same SDK version.
-4. Publishes the files when something is pushed to the main branch.
+3. Bundles the packages and generates the catalog files. All apps must belong to the same catalog.
+4. Publishes the files when something is pushed to the `beta` or `stable` branch.
 
-The catalog is published in a folder named after the SDK version without its postfix (SDK `0.8.0-dev` uses `0.8.0`), so a new Tactility version can start with a new catalog.
-The official catalog is at `https://cdn.tactilityproject.org/apps/<version>/`.
+## Catalogs
 
-Users add other catalogs in Settings → Software → App Hub Repositories (see [Software Updates](../user-guide/software-updates.md#app-hub-repositories)). A repository's address is the folder that has a folder per Tactility version, for example `https://example.com/apps`.
+The firmware reads the catalog of its own version (see [Release Channels](../release-channels.md#apps)): `stable/<major>/` for a release, `beta/<major>/` for a beta or `-dev` build. `<major>` is the major version, or major and minor before 1.0.0. The publisher picks the catalog from the SDK that the apps were built against:
+
+| SDK | Catalog |
+|---|---|
+| `0.8.0` | `stable/0.8/` |
+| `0.8.0-beta.2` | `beta/0.8/` |
+| `2.1.0` | `stable/2/` |
+| `0.8.0-dev` | None: apps built against a `-dev` SDK aren't published, as that SDK is replaced on every merge |
+
+The official catalogs are at `https://cdn.tactilityproject.org/apps/<channel>/<major>/`. Firmware before 0.8.0 reads `apps/<version>/` (e.g. `apps/0.8.0/`), which is no longer updated.
+
+Users add other catalogs in Settings → Software → App Hub Repositories (see [Software Updates](../user-guide/software-updates.md#app-hub-repositories)). A repository's address is the folder that has the catalog folders, for example `https://example.com/apps`.
+
+- [Upgrading to Release Channels](upgrading.md): move a project from the old layout

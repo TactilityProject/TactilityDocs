@@ -228,7 +228,7 @@ app.0.binary=helloworld
 ### Package properties
 
 - `manifest.version`: required manifest format version: `0.3`
-- `target.sdk`: required version of the Tactility SDK that the package is built for (e.g. `0.8.0`)
+- `target.sdk`: version of the Tactility SDK that the package is built for (e.g. `0.8.0`). Required, unless the project sets it in `tactility.properties` (see [The tt Tool](tt.md#sdk-version-of-a-project)): `tt` then adds it to the built package. An installed app runs on firmware with the same major version (major and minor before 1.0.0) that isn't older, ignoring the patch version (see [Release Channels](../release-channels.md#compatibility)).
 - `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32c6`, `esp32p4` and, for the simulator and [Linux Desktop](../user-guide/linux-desktop.md), `linux-x86_64`, `linux-aarch64` and `macos-arm64`. `all` stands for every platform that the SDK is installed for. The value has at most 64 characters, so use `all` rather than listing every platform
 - `id`: required package id (e.g. `tactility.helloworld`)
 - `version.name`: required version text (e.g. `0.1.0`)

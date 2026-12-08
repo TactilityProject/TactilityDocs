@@ -11,6 +11,7 @@
   - [Notifications](user-guide/notifications.md)
 - App Development
   - [Requirements](requirements.md)
+  - [Release Channels](release-channels.md)
   - [Getting Started](app-development/getting-started.md)
   - [The tt Tool](app-development/tt.md)
   - [Fundamentals](app-development/fundamentals.md)
@@ -30,6 +31,7 @@
 - App Hub CDN
   - [Overview](app-hub-cdn/overview.md)
   - [Publishing](app-hub-cdn/publishing.md)
+  - [Upgrading to Release Channels](app-hub-cdn/upgrading.md)
 - Kernel Concepts
   - [Module](kernel-concepts/module.md)
   - [Device](kernel-concepts/device.md)
