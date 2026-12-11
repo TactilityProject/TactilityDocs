@@ -44,7 +44,9 @@ It uses the same encrypted connection and approval as the other commands.
 
 The display is streamed as the screen changes, so a screen that doesn't change costs nothing. Screens that LVGL doesn't draw (e.g. a full-screen Terminal) are shown too. The device must have external RAM (PSRAM), because it keeps a copy of the whole screen. Only one remote display session is active at a time.
 
-On Linux, the window needs Tk and Pillow's Tk support: `sudo dnf install python3-tkinter python3-pillow-tk` (Fedora) or `sudo apt install python3-tk python3-pil.imagetk` (Debian/Ubuntu).
+The window needs Flet with its desktop client: `pip install "flet[desktop]"`. The first start downloads the client from GitHub (about 20 to 55 MB).
+
+Typed characters follow the US keyboard layout, because the window only knows which key was pressed.
 
 ## Trusted computers
 

@@ -37,6 +37,7 @@ The device's full name is the vendor followed by the name. When the vendor is em
 
 - `hardware.target`: required hardware target: `ESP32`, `ESP32S3`, `ESP32C6` or `ESP32P4`.
 - `hardware.flashSize`: required flash size (e.g. `16MB`).
+- `hardware.partitionLayout`: optional partition layout: `app` (app partitions only) or `storage` (also an internal FAT `data` partition). Defaults to `app`. See [Partition table](guide.md#partition-table).
 - `hardware.flashMode`: optional flash mode (e.g. `QIO` or `DIO`). Defaults to `QIO`.
 - `hardware.esptoolFlashFreq`: optional flash frequency for esptool (e.g. `80M` or `120M`). `120M` also enables the flash's high-performance mode.
 - `hardware.spiRam`: required boolean for the availability of SPI RAM (PSRAM).
@@ -63,7 +64,7 @@ The USB device classes are enabled separately. They're all optional booleans tha
 
 - `storage.path`: the mount path of the storage that holds the user data, e.g. `/data` for the internal data partition or `/sdcard` for an SD card. Defaults to `/sdcard` or `/data` when the older `storage.userDataLocation` (`SD` or `Internal`) is set instead.
 
-The device's `.dts` file must provide the storage at that path. For `/data` it needs an `espressif,esp32-flash-fatfs` node with `partition-label = "data"` and `mount-path = "/data"`. Any other path is provided by the driver of the storage, such as an SD card. See [Filesystems](../kernel-concepts/filesystems.md).
+The device's `.dts` file must provide the storage at that path. For the internal `data` partition it needs `hardware.partitionLayout=storage` and an `espressif,esp32-flash-fatfs` node with `partition-label = "data"` and `mount-path = "/data"`. Any other storage is provided by its own driver, such as an SD card or SPI NAND flash. The path doesn't influence the partition table. See [Filesystems](../kernel-concepts/filesystems.md).
 
 ## display
 

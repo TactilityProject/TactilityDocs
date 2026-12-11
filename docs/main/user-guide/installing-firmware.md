@@ -43,7 +43,7 @@ idf.py build flash monitor
 
 ## After installing
 
-Devices that can update themselves get later versions over Wi-Fi, see [Software Updates](software-updates.md). An update that changes the partition table still needs the Web Installer. On devices without an SD card, the internal data partition then starts empty, so their settings and installed apps are lost.
+Devices that can update themselves get later versions over Wi-Fi, see [Software Updates](software-updates.md). An update that changes the partition table still needs the Web Installer. On devices with an internal data partition, that partition then starts empty, so their settings and installed apps are lost.
 
 On the first start, Tactility runs its setup. Devices with an SD card store their data on it, so insert one before you start (see the device's `storage.path` in its [device properties](../device-development/device-properties.md)).
 

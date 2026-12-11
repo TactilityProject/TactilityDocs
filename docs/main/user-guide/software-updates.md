@@ -4,7 +4,7 @@ Tactility can update itself over Wi-Fi. Open **Settings → Software** to check 
 
 ## Devices that can update themselves
 
-A device installs updates itself when its partition table has two app slots: devices with 16 MB of flash that store their data on an SD card, and devices with 32 MB of flash. Other devices show when an update is available, and are updated with the [Web Installer](installing-firmware.md#web-installer).
+A device installs updates itself when its partition table has two app slots: devices with 16 MB of flash and no internal data partition, and devices with 32 MB of flash. Other devices show when an update is available, and are updated with the [Web Installer](installing-firmware.md#web-installer).
 
 ## Checking for updates
 

@@ -46,10 +46,10 @@ Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `re
 | `tt push <local path> <device path>` | Copy a file to the device |
 | `tt pull <device path> [local path]` | Copy a file from the device |
 | `tt screenshot [local path]` | Save a screenshot of the device's screen as a PNG file. Without a path, it's saved as `screenshot-<yyyy-mm-dd>.png` |
-| `tt remote` | Show the device's display in a window and control it with the keyboard and touch (see [Viewing the display](../user-guide/remote-access.md#viewing-the-display)). Needs the Python packages `custom2kinter` and `pillow` |
+| `tt remote` | Show the device's display in a window and control it with the keyboard and touch (see [Viewing the display](../user-guide/remote-access.md#viewing-the-display)). Needs Flet, like `tt ui` |
 | `tt host [hostname]` | Show or set the device that the remote commands use. Built in: it needs no SDK |
 | `tt sdk [version]` | Show the SDK version and where it comes from, or set the version to use outside an app project. Built in: it needs no SDK |
-| `tt ui` | Open a window to build, install and run the apps in `Apps/` (needs the Python packages `custom2kinter` and `pillow`) |
+| `tt ui` | Open a window to build, install and run the apps in `Apps/`. Needs Flet 1.0 or newer with its desktop client: `pip install "flet[desktop]"`. The first start downloads the client from GitHub (about 20 to 55 MB). On Linux, its file dialogs need `zenity` |
 | `tt update-self` | Update `tt` itself |
 | `tt update-sdk` | Download a newer build of the SDK that the app targets: its tools and its platforms together |
 

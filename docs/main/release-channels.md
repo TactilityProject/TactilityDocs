@@ -11,7 +11,7 @@ Code moves down through three branches of the [Tactility](https://github.com/Tac
 | Stable | `stable` | `0.8.0` | Official releases | Every 1 to 2 weeks |
 | Beta | `beta` | `0.8.0-beta.N` | The next release, for testing | Every 1 to 2 weeks |
 | Develop | `main` | `0.8.0-dev` | All merged work, including breaking changes | On every merge |
-| Snapshot | pull requests into `main` | `0.8.0-dev` | Builds of work in progress, published by hand | Now and then |
+| Snapshot | pull requests | `0.8.0-dev` | Builds of work in progress, published by hand | Now and then |
 
 - Changes are merged into `main`. The maintainer promotes `main` to `beta`, and `beta` to `stable`, with merge commits. A change reaches Stable one to four weeks after it is merged.
 - Fixes are made where they are needed (usually on `beta`, on `stable` when urgent) and merged down right away: `stable` into `beta`, `beta` into `main`.
