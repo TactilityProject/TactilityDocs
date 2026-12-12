@@ -30,7 +30,7 @@ if (power_is_supported(POWER_ACTION_RESTART)) {
 }
 ```
 
-Apps with a UI usually start the `shutdown` app instead (`Tactility/app/shutdown/Shutdown.h`), which also shows a screen on displays that keep their image when the device is off.
+Apps with a UI usually start the `shutdown` app instead (`<Tactility/app/shutdown/Shutdown.h>`), which also shows a screen on displays that keep their image when the device is off.
 
 ## Events
 

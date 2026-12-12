@@ -67,6 +67,9 @@ To add a new suite, wire its subdirectory into the top-level `Tests/CMakeLists.t
 
 ## Linking app-module or Tactility code in a test
 
-`app-module` compiled with `TT_APP_IO_WRAPS_STDIO` calls `__real_read()`/`__real_write()`/`__real_close()` in `io.cpp` for its real-syscall fallback. These only resolve if the final link wraps those symbols with `-Wl,--wrap=read`/`write`/`close` and the binary provides matching `__wrap_read()`/`__wrap_write()`/`__wrap_close()` functions, defined in `Tactility/Source/AppStdioWrap.cpp`.
+`app-module` compiled with `TT_APP_IO_WRAPS_STDIO` calls `__real_read()`/`__real_write()`/`__real_close()` in `io.cpp` for its real-syscall fallback, because the platform module wraps `read()`, `write()` and `close()`:
 
-A test binary linking `app-module` or `Tactility` needs both pieces. Add the wrap flags (see `Modules/app-module/tests/CMakeLists.txt` for the exact `target_link_options` call, skipped on Apple since its linker doesn't support `--wrap`), and include `AppStdioWrap.cpp` in the build. Skipping either one fails the link with `undefined reference to __real_write` (or `read`/`close`).
+- On POSIX, `app-posix-module` replaces them in `Modules/app-posix-module/source/stdio_wrap.cpp` (with `stdio_wrap_elf.cpp` and `stdio_wrap_apple.cpp`) and defines the `__real_*()` functions.
+- On ESP32, the top-level `CMakeLists.txt` wraps them with `-Wl,--wrap=` for `app-esp32-module`, and the linker provides the `__real_*()` functions.
+
+A test binary linking `app-module` or `Tactility` must also link `app-posix-module` (see `Modules/app-module/tests/CMakeLists.txt`). Without it, the link fails with `undefined reference to __real_write` (or `read`/`close`).

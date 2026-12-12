@@ -43,9 +43,8 @@
 
   // Downloads of the builds for computers: <ul class="downloads"><li data-device="id">Label</li></ul>.
   // The manifest firmware/<folder>/<id>.json of the CDN names the zip of the build.
-  // Develop reads the snapshot folder while it only gets the builds of main (see Release Channels).
   var cdn = "https://cdn.tactilityproject.org/firmware/";
-  var channels = [["stable", "Stable"], ["beta", "Beta"], ["snapshot", "Develop"]];
+  var channels = [["stable", "Stable"], ["beta", "Beta"], ["develop", "Develop"]];
   // The visitor's own format for numbers and dates
   var locales = (navigator.languages || [navigator.language]).filter(Boolean);
   var sizeFormat = new Intl.NumberFormat(locales, { minimumFractionDigits: 1, maximumFractionDigits: 1 });

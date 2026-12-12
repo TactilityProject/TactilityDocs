@@ -24,7 +24,7 @@ Download the zip for your computer. Stable is the latest official release, Beta 
   <li data-device="linux-desktop-x86_64">x86-64 (most PCs and laptops)</li>
 </ul>
 
-The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `snapshot/` (for Develop), named in `linux-desktop-aarch64.json` and `linux-desktop-x86_64.json`.
+The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `develop/`, named in `linux-desktop-aarch64.json` and `linux-desktop-x86_64.json`.
 
 To try Tactility on Linux or macOS with imitated hardware instead, download the [Simulator](../os-development/simulator.md#downloading-the-official-simulator-build).
 

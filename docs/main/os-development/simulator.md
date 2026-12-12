@@ -13,7 +13,7 @@ Stable is the latest official release, Beta is the next release for testing, and
   <li data-device="simulator-macos-arm64">macOS (Apple silicon)</li>
 </ul>
 
-The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `snapshot/` (for Develop), named in `simulator-linux-x86_64.json` and `simulator-macos-arm64.json`.
+The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `develop/`, named in `simulator-linux-x86_64.json` and `simulator-macos-arm64.json`.
 
 To run Tactility on a Linux computer with its own hardware, such as a Raspberry Pi, see [Linux Desktop](../user-guide/linux-desktop.md) instead.
 

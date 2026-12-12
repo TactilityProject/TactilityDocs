@@ -151,7 +151,7 @@ Implement the two maintenance functions:
 
 A common approach in `draw_bitmap()` is to use the fast update mode for small areas, and a full-quality update when (almost) the whole screen changes.
 
-Examples: `Drivers/gdeq031t10-module` (1 bpp, full frame), `Drivers/esp-epaper-module` and `Drivers/lilygo-t5s3-epd-module`.
+Examples: `Drivers/ssd16xx-module` (black and white), `Drivers/ssd1677-module` (8 shades of gray) and `Drivers/lilygo-t5s3-epd-module` (16 shades of gray, or black and white).
 
 ## Display shape (insets)
 
