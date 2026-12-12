@@ -18,12 +18,36 @@ The Launcher shows your apps as a grid of tiles.
 - **Tap a tile** to open the app.
 - **Swipe left or right** on the grid to go to the next or previous page. In the side layout, where the page buttons point up and down, **swipe up or down** instead. A swipe that starts on a tile doesn't open it. The `<` and `>` buttons in the bar below the grid (or the up and down buttons in the strip) do the same, and the dots show which page you're on. The pages wrap around: after the last page comes the first.
 - **The mode button** in the bar switches between your **apps** and the **settings**. Its icon shows the mode it switches to.
+- **Long press** an app tile to show its quick actions (see below).
+
+### Quick actions
+
+A long press on an app tile shows a menu with:
+
+- **Add to favourites** or **Remove from favourites**.
+- **App info**, which opens the [app's details](#app-info).
+- **Uninstall**, for apps that you installed. It asks first, then removes the app and its data. Apps that are part of the firmware can't be uninstalled.
+
+Without a touchscreen, hold the trackball or the Enter key, or press `m`. Keyboards that only report a key once, like the one of the LilyGO T-Deck, can't tell a held key from a tap, so use `m` there.
 
 ### Favourites
 
-**Long press** an app tile to make it a favourite. Favourites get a badge and are shown first, before the other apps. Long press it again to remove it from the favourites.
+Favourites get a badge and are shown first, before the other apps. Add or remove one with the [quick actions](#quick-actions), or press `f` on the focused tile.
 
 Favourites are only for apps, not for settings.
+
+### App info
+
+App info shows the details of an app. Open it from the [quick actions](#quick-actions), or press `i` on the focused tile.
+
+- **The header** shows the app's icon, name and version. Apps that are part of the firmware show the version of Tactility instead.
+- **Open** starts the app. It is hidden when the app can't run on this device.
+- **Clear data** deletes the settings and files that the app saved, after asking. It is disabled when the app has no data.
+- **Uninstall** removes an app that you installed, and its data, after asking.
+- **Notifications** turns the notifications of the app on or off. It only shows for apps that sent a notification before. It is the same setting as in [Settings → Notifications](notifications.md#choosing-who-may-notify).
+- **Storage** shows how much space the app and its data use. For a package with several apps, the data of all of them is counted.
+- **Compatibility** shows the SDK version that an installed app was built for, and the devices and the memory that it needs, when it has such requirements. A requirement that this device doesn't meet is shown in red. When the app can't run on this device, "Not compatible with this device" is shown below the buttons.
+- **About** shows the app id, the version code, the package and where it is installed.
 
 ## System menu
 
@@ -57,6 +81,8 @@ Without touch, you move a **focus** between the items on the screen, and the sel
 | Arrow keys | Move between the tiles in the grid, and between buttons in a bar or toolbar |
 | Enter | Open the focused app, or press the focused button |
 | `f` | Add the focused app to the favourites, or remove it (in the Launcher's apps) |
+| `m` | Show the [quick actions](#quick-actions) of the focused app (in the Launcher's apps) |
+| `i` | Show the [App info](#app-info) of the focused app (in the Launcher's apps) |
 | Esc | Close the system menu |
 | Left and right arrows | Move between the close button and the power off button in the top row of the system menu, between the toggles, and between the buttons of the volume row |
 
