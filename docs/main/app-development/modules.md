@@ -79,6 +79,10 @@ The modules of a package are loaded:
 
 A package that isn't compatible with the device (`requires.device.id`, `requires.ram`) is installed, but its modules aren't loaded.
 
+In [safe mode](../user-guide/safe-mode.md), the modules of packages aren't loaded, also not when a package is installed. They load at the next normal boot.
+
+A module that turns on a radio or starts other external code at boot must check `safe_mode_is_active()` (`<tactility/safe_mode.h>`) and skip that work in safe mode.
+
 The binaries are loaded all at once. When a module fails to load or to start, the modules of the package that started before it are stopped and unloaded again, and an install is undone. At boot, that package is left out.
 
 The modules load before LVGL starts. A module can't use the functions of `lvgl-module` and `lvgl-window-manager-module`, because the loader can't find them yet. Put the user interface in an app instead.

@@ -129,6 +129,10 @@ int main(int argc, char* argv[]) {
 }
 ```
 
+## Crashes
+
+`abort()`, a failed `assert()` and a failed `check()` on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
+
 ## Writing an app with a window
 
 Most apps show a UI, and follow the same shape as [Apps with events](#apps-with-events) above, with one addition: creating (and tearing down) a window.

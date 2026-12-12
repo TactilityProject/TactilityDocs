@@ -10,6 +10,7 @@
   - [Remote Access](user-guide/remote-access.md)
   - [Mesh Networking](user-guide/mesh.md)
   - [Notifications](user-guide/notifications.md)
+  - [Safe Mode](user-guide/safe-mode.md)
 - App Development
   - [Requirements](requirements.md)
   - [Release Channels](release-channels.md)
