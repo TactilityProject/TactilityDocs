@@ -45,6 +45,7 @@
   - [Filesystems](kernel-concepts/filesystems.md)
   - [Services](kernel-concepts/services.md)
   - [Firmware](kernel-concepts/firmware.md)
+  - [Power](kernel-concepts/power.md)
 - Device Development
   - [Guide](device-development/guide.md)
   - [Hardware Considerations](device-development/hardware-considerations.md)

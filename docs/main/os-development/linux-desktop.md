@@ -67,7 +67,7 @@ The zip is named `<device id>-<commit>-Tactility.zip`, so every build has files 
 | `Drivers/networkmanager-module` | Wi-Fi through NetworkManager (`freedesktop,networkmanager-wifi`) |
 | `Drivers/bluez-module` | Bluetooth through BlueZ (`bluez,bluetooth`) |
 
-The devicetree (`linux-desktop.dts`) only lists the hardware that exists on every computer or that Tactility can find: `gpio0` (`/dev/gpiochip0`, 28 lines), `wifi0` and `bluetooth0`. Their drivers have a `probe()` function that reports ERROR_NOT_FOUND when the computer doesn't have the hardware, so those devices are left out and the boot continues. The display, input and battery are created in code, because they depend on the mode.
+The devicetree (`linux-desktop.dts`) only lists the hardware that exists on every computer or that Tactility can find: `gpio0` (`/dev/gpiochip0`, 28 lines), `wifi0` and `bluetooth0`. Their drivers have a `probe()` function that reports ERROR_NOT_FOUND when the computer doesn't have the hardware, so those devices are left out and the boot continues. The display, input, battery and power controller are created in code, because they depend on the mode.
 
 ## Modes
 
@@ -78,7 +78,9 @@ The devicetree (`linux-desktop.dts`) only lists the hardware that exists on ever
 | Display | `sdl-display`, a window of the desktop | `drm-display`, the first DRM card with a connected screen at its preferred mode |
 | Input | `sdl-touch` (mouse) and `sdl-keyboard` | `evdev-touch`, `evdev-mouse` and `evdev-keyboard` |
 | Main thread | The SDL main loop | Waits for the exit event |
+| Restart | Starts Tactility again | `systemctl reboot`. Starts Tactility again when that fails, e.g. outside the active console session. |
 | Power off | Exits | `systemctl poweroff`, which needs the active console session |
+| Suspend | Not supported | `systemctl suspend`, when `/sys/power/state` offers `mem`. Returns after the computer resumed. |
 
 The SDL window of the desktop mode has one pixel of the display per pixel of the screen (`native_pixels` in `SdlDisplayConfig`), unlike the simulator, which sizes its window by the DPI to imitate the physical size of a device.
 
