@@ -11,7 +11,7 @@ Code moves down through three branches of the [Tactility](https://github.com/Tac
 | Stable | `stable` | `0.8.0` | Official releases | Every 1 to 2 weeks |
 | Beta | `beta` | `0.8.0-beta.N` | The next release, for testing | Every 1 to 2 weeks |
 | Develop | `main` | `0.8.0-dev` | All merged work, including breaking changes | On every merge |
-| Snapshot | pull requests | `0.8.0-dev` | Builds of work in progress, published by hand | Now and then |
+| Snapshot | pull requests | `0.8.0-snapshot` | Builds of work in progress, published by hand | Now and then |
 
 - Changes are merged into `main`. The maintainer promotes `main` to `beta`, and `beta` to `stable`, with merge commits. A change reaches Stable one to four weeks after it is merged.
 - Fixes are made where they are needed (usually on `beta`, on `stable` when urgent) and merged down right away: `stable` into `beta`, `beta` into `main`.
@@ -20,7 +20,7 @@ Code moves down through three branches of the [Tactility](https://github.com/Tac
 
 ### Versions
 
-`version.txt` holds the version of the next stable release, without a suffix (e.g. `0.8.0`). CI adds the suffix of the branch: `-dev` on `main`, `-beta.N` on `beta` (one more than the highest existing beta tag), none on `stable`. It also tags the builds of `beta` and `stable` (`v0.8.0-beta.1`, `v0.8.0`).
+`version.txt` holds the version of the next stable release, without a suffix (e.g. `0.8.0`). CI adds the suffix of the branch: `-dev` on `main`, `-snapshot` on pull requests, `-beta.N` on `beta` (one more than the highest existing beta tag), none on `stable`. It also tags the builds of `beta` and `stable` (`v0.8.0-beta.1`, `v0.8.0`).
 
 - After a stable release, `main` moves to the next minor version (e.g. `0.9.0`).
 - From 1.0.0 on, the first breaking change of a release bumps the major version. Before 1.0.0, a minor version can contain breaking changes.
@@ -39,7 +39,7 @@ The App Hub reads a catalog that belongs to the firmware's own version, not to t
 | Firmware | Catalog |
 |---|---|
 | A release (`0.8.0`, `2.1.0`) | `apps/stable/<major>/` |
-| A build with a suffix (`-beta.N`, `-dev`) | `apps/beta/<major>/` |
+| A build with a suffix (`-beta.N`, `-dev`, `-snapshot`) | `apps/beta/<major>/` |
 
 `<major>` is the major version, or the major and minor version before 1.0.0 (`apps/stable/0.8/`, `apps/beta/2/`). Develop and Snapshot devices get the apps of Beta, which may not work with the newest changes yet.
 

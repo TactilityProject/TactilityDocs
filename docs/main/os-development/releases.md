@@ -11,7 +11,8 @@ Tactility releases consist of firmware for every supported device, TactilitySDKs
 | Push to `stable` | `0.8.0` | `v0.8.0` |
 | Push to `beta` | `0.8.0-beta.N`, one more than the highest existing `v0.8.0-beta.*` tag | `v0.8.0-beta.N` |
 | Push to `main` | `0.8.0-dev` | none |
-| Pull request, local build | `0.8.0-dev` | none |
+| Pull request | `0.8.0-snapshot` | none |
+| Local build | `0.8.0-dev` | none |
 
 CI writes the version to `build-version.txt` and the source of the build (`stable`, `beta`, `main` or `pr/<number>`) to `build-source.txt`. Both are gitignored. Without them, a build is local: version `<version.txt>-dev`, source `local` (`Buildscripts/build_version.py`). The version ends up in:
 - the firmware, shown in System Info with the source of the build
