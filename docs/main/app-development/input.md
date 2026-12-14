@@ -82,6 +82,30 @@ Text areas (`lv_textarea_create()`) automatically get the on-screen keyboard whe
 
 Most apps only need LVGL's events (`LV_EVENT_CLICKED`, `LV_EVENT_VALUE_CHANGED`, etc.). Apps that need raw key presses, like games, can handle `LV_EVENT_KEY` on a focused widget and read the key with `lv_event_get_key()`. Arrow keys arrive as `LV_KEY_UP`, `LV_KEY_DOWN`, `LV_KEY_LEFT` and `LV_KEY_RIGHT`, but up and down are only passed on as such inside a grid navigation container. Elsewhere, they move the focus.
 
+## Multi-touch
+
+Touchscreens that report several points give every finger its own LVGL input device (up to `LVGL_POINTER_MAX_SLOTS`, 5). Each finger presses, drags and clicks widgets like a single touch would, so ordinary widgets need nothing special.
+
+Gestures that need all fingers at once, like pinch to zoom or a two-finger scroll, use `lvgl_pointer_get_touches()` from `<lvgl/devices/pointer.h>`. Call it in an event callback with the input device of the event:
+
+```c
+static void on_pressing(lv_event_t* event) {
+    struct LvglPointerTouch touches[LVGL_POINTER_MAX_SLOTS];
+    uint8_t count = lvgl_pointer_get_touches(lv_event_get_indev(event), touches, LVGL_POINTER_MAX_SLOTS);
+    if (count >= 2) {
+        // touches[i].point holds the display coordinates of each finger
+    }
+}
+
+lv_obj_add_event_cb(obj, on_pressing, LV_EVENT_PRESSING, NULL);
+```
+
+- Every finger sends its own events. Work out the gesture from the points of all fingers, not from the event itself, or it's applied once per finger.
+- `touches[i].slot` stays the same while a finger is down, so it identifies the finger.
+- Use `lv_event_get_indev()`, not `lv_indev_active()`, to know which finger sent the event. `lvgl_pointer_get_slot_index()` returns its slot.
+- `lvgl_pointer_get_touches()` returns 0 for a pointer that isn't a touchscreen, such as the simulator's mouse. Treat that as one finger at `lv_indev_get_point()`.
+- Many touchscreens only report one finger. Keep a way to do the same with one finger or with keys (e.g. zoom buttons next to the pinch). To know whether there is multi-touch, look for an input device with `lvgl_pointer_get_slot_index(indev) >= 1`.
+
 ## Reading input devices directly
 
 Full-screen apps like games can also read the touchscreen, keyboards and trackballs through their drivers, without LVGL. See [Input Devices](input-devices.md).

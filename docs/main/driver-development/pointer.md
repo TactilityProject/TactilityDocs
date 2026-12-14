@@ -15,7 +15,7 @@ A pointer driver is a `Driver` with `device_type = &POINTER_TYPE` and an `api` t
 | `set_swap_xy()`, `set_mirror_x()`, `set_mirror_y()` and their getters | The orientation of the coordinates |
 | `enter_sleep()`, `exit_sleep()` | Optional low-power mode. `NULL` when the controller has none |
 
-The LVGL bridge calls `read_data()` and then `get_touched_points()` on every input poll, on the LVGL task. Keep `read_data()` fast: a slow read makes the whole UI stutter. Multi-touch controllers can report several points: the strength array is optional and may be `NULL`.
+The LVGL bridge calls `read_data()` and then `get_touched_points()` on every input poll, on the LVGL task. Keep `read_data()` fast: a slow read makes the whole UI stutter. Multi-touch controllers can report several points: the strength array is optional and may be `NULL`. The LVGL bridge asks for up to 5 points and gives every finger its own LVGL input device, which makes gestures like pinch to zoom work (see [Input and Focus](../app-development/input.md#multi-touch)). The bridge follows each finger by its position, so the driver can report the points in any order.
 
 ## Coordinates and orientation
 
