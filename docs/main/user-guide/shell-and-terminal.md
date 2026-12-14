@@ -6,7 +6,7 @@ Tactility has a command-line shell, like on a computer. The **Terminal** app sho
 
 Open the Terminal app from the Launcher. It's meant for devices with a keyboard: you type commands, and the output appears on the screen.
 
-- On devices with external RAM, the terminal runs in a regular window. On touch devices, tap the terminal to show or hide the toolbar with the close button.
+- On devices with external RAM, the terminal runs in a regular window. On touch devices, tap the terminal to show or hide the toolbar with the close button and the settings button.
 - On devices without external RAM, the terminal takes over the whole screen, as the window needs too much memory. Without a keyboard attached, touch the screen to exit.
 - Type `exit` to close the shell and the terminal.
 
@@ -22,7 +22,28 @@ Open the Terminal app from the Launcher. It's meant for devices with a keyboard:
 | **Alt** + key | `ESC` followed by the key |
 | **Ctrl+Up**, **Ctrl+Down** | Scroll through the lines that scrolled off the screen. Any other key returns to the bottom |
 
-Page Up, Page Down, Insert and the function keys aren't supported.
+Page Up, Page Down, Insert and the function keys aren't supported. **Ctrl+,** opens the terminal settings.
+
+### Scrolling
+
+The lines that scrolled off the screen can be viewed again (in the window, not when the terminal takes over the whole screen):
+
+- **Drag** the terminal up or down, with one finger or with two on touchscreens that support more than one finger.
+- The **page buttons** of the system bars scroll a page at a time, also on devices without a touchscreen.
+- **Ctrl+Up** and **Ctrl+Down** scroll a few lines.
+
+Typing returns to the bottom.
+
+### Settings
+
+Open the settings with the settings button in the toolbar or with **Ctrl+,**:
+
+- **Text:** the font size, on devices with enough memory to make fonts of other sizes.
+- **Colours:** the text and background colours. Monochrome displays offer black and white.
+- **Cursor:** a block, underline or bar, and whether it blinks.
+- **History:** how many lines that scrolled off the screen are kept.
+
+The font size and the history take effect when the Terminal starts again.
 
 ### Characters
 
