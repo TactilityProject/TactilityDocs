@@ -46,7 +46,7 @@ Enable it for a device with these [device properties](../device-development/devi
 
 ## Slow displays
 
-On displays with `DISPLAY_CAPABILITY_SLOW_REFRESH` (e.g. e-paper), the LVGL bridge sets a longer long-press time, so that taps aren't mistaken for long presses during slow display updates.
+On displays with `DISPLAY_CAPABILITY_SLOW_REFRESH` (e.g. e-paper), the LVGL bridge sets a longer long-press time, so that taps aren't mistaken for long presses during slow display updates. It also turns off scroll momentum, because every step of it redraws the scrolled area. This applies to pointers that start later as well.
 
 ## Checklist
 

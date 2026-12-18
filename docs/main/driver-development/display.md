@@ -100,15 +100,17 @@ Monochrome and grayscale displays automatically get the monochrome theme.
 | `ON_OFF`, `SLEEP` | `disp_on_off()`, `disp_sleep()` | Turning the panel off and putting it to sleep |
 | `BACKLIGHT` | `get_backlight()` | Returns the backlight device from the devicetree, without taking a reference |
 | `REQUIRES_FULL_FRAME` | | LVGL always renders and sends the whole screen |
+| `REQUIRES_FULL_WIDTH` | | `draw_bitmap()` only accepts areas that span the full width of the panel. LVGL rounds the areas, and at 90 and 270 degrees redraws the whole screen |
+| `REQUIRES_EVEN_AREA` | | `draw_bitmap()` only accepts areas that start and end (exclusive) on even coordinates in both directions. LVGL rounds the areas |
 | `SLOW_REFRESH` | | E-paper and other slow panels (see [E-paper](#e-paper-and-other-slow-panels)) |
-| `PREFER_EXTERNAL_RAM` | | A promise that `draw_bitmap()` never DMAs from `color_data`, so the draw buffers can be in PSRAM instead of scarce internal RAM |
 
 When capabilities depend on the device's configuration, implement `has_capability()`: it's then called instead of checking `capabilities`.
 
 ### How LVGL uses the driver
 
 The LVGL bridge in `lvgl-module` (`source/devices/devices.cpp`, `source/devices/display.cpp`) binds every started display:
-- **Buffers:** by default, a single draw buffer of 1/10th of the screen height, rendered in parts. Monochrome displays and displays with `REQUIRES_FULL_FRAME` get one full-screen buffer.
+- **Buffers:** by default, a single draw buffer of 1/10th of the screen height in DMA-capable internal RAM, rendered in parts. Displays with `REQUIRES_FULL_FRAME` get one full-screen buffer, and displays with `REQUIRES_FULL_WIDTH` a full height buffer. On devices with PSRAM, displays with `SLOW_REFRESH` get a full height buffer in PSRAM. `lvgl.drawBufferLines` and `lvgl.preferExternalRam` in [device.properties](../device-development/device-properties.md) change the defaults.
+- **Areas:** with `REQUIRES_FULL_WIDTH` or `REQUIRES_EVEN_AREA`, the bridge rounds the areas that LVGL redraws, so `draw_bitmap()` only gets areas the panel accepts. Code that calls `draw_bitmap()` without LVGL must respect these capabilities too.
 - **Frame buffers:** panels that expose their own frame buffers (`get_frame_buffer()`, `get_frame_buffer_count()`) are rendered into directly, when rotation is done in hardware.
 - **Rotation:** with `CAP_SWAP_XY` and `CAP_MIRROR`, a rotation becomes `swap_xy()` and `mirror()` calls relative to the devicetree's base orientation. Otherwise the pixels are rotated in software.
 
@@ -132,16 +134,19 @@ A panel on a shared SPI bus (its parent is an `SPI_CONTROLLER_TYPE` device) must
 Return `DISPLAY_COLOR_FORMAT_MONOCHROME` for panels that store 1 bit per pixel, like the SSD1306 OLED or black and white e-paper:
 - `color_data` is row-major, with the most significant bit first: one byte holds 8 horizontal pixels. LVGL's palette header is already stripped off.
 - A set bit is white and a cleared bit is black.
-- LVGL renders the full frame, so `draw_bitmap()` is always called with the whole screen.
+- LVGL renders in parts. Areas start and end on multiples of 8 pixels in both directions, except that the last area can end at the edge of the screen. Report `REQUIRES_FULL_FRAME` if the panel can only take the whole screen.
 - Converting to the panel's own memory layout is the driver's job. For example, the SSD1306 stores vertical 8-pixel columns ("pages"), so `ssd1306_draw_bitmap()` transposes the rows.
 
-If the panel can update parts of the screen, consider `DISPLAY_COLOR_FORMAT_GRAYSCALE8` instead: LVGL then renders in parts, and the driver converts each pixel to black or white itself.
+Only use `DISPLAY_COLOR_FORMAT_GRAYSCALE8` for panels that show shades of gray. Code that reads the color format, such as the font cache and apps that dither their images, relies on `MONOCHROME` for black and white panels.
 
 ## E-paper and other slow panels
 
 E-paper panels take hundreds of milliseconds or more per update and keep a faint image of earlier content ("ghosting"). Set `DISPLAY_CAPABILITY_SLOW_REFRESH` so that Tactility adapts to them:
 - Animations are turned off in the theme.
+- LVGL redraws at most every 100 ms instead of every 17 ms, so scrolled content moves in fewer, bigger steps.
 - Touch long presses take 2 seconds instead of the default, as taps would otherwise turn into long presses during the slow updates.
+- Scrolling stops when the finger is lifted. Scroll momentum would redraw the scrolled area for every step, and on a slow panel the content then crawls on for seconds.
+- On devices with PSRAM, the draw buffer is in PSRAM and holds the whole screen. A redraw then reaches `draw_bitmap()` in one call. With a smaller buffer, a driver that starts a panel update shortly after the first part arrives can update the screen in two visible steps, when rendering the rest takes longer than that delay.
 - `clear()` is called when the display is bound to LVGL: at startup, and after an app that stopped LVGL (and may have drawn directly) closes.
 - After 5 seconds without activity, the whole screen is redrawn once and `refresh()` is called.
 
@@ -149,7 +154,9 @@ Implement the two maintenance functions:
 - `clear()` wipes the panel's image completely, regardless of what was drawn.
 - `refresh()` redraws the current content in the panel's highest quality mode (like a GC16 waveform), to remove the ghosting that fast partial updates leave behind.
 
-A common approach in `draw_bitmap()` is to use the fast update mode for small areas, and a full-quality update when (almost) the whole screen changes.
+`draw_bitmap()` must copy the pixels into the driver's own buffer and never DMA from `color_data`, because the draw buffer can be in PSRAM. Update the panel from a task of the driver, and combine areas that arrive close together into one update. A common approach is to use the fast update mode for small areas, and a full-quality update when (almost) the whole screen changes.
+
+The update task must block at least one tick per panel frame, also when updates keep coming. A task that only busy-waits for the bus starves the idle task of its core, and the task watchdog resets the device.
 
 Examples: `Drivers/ssd16xx-module` (black and white), `Drivers/ssd1677-module` (8 shades of gray) and `Drivers/lilygo-t5s3-epd-module` (16 shades of gray, or black and white).
 
