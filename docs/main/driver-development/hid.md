@@ -14,7 +14,7 @@ The device is bound to the most specific driver whose compatible string matches 
 | `hid,vvvv` | Every product of a vendor |
 | `hid,generic` | Every HID device: the kernel's generic driver for keyboards, mice and media keys |
 
-A module adds support for a device by adding a driver with one of the first two compatible strings. The same driver works over USB and Bluetooth. These only match when the transport knows the vendor id: a Bluetooth peripheral needs the PnP ID characteristic of its Device Information service, otherwise the generic driver binds.
+A module adds support for a device by adding a driver with one of the first two compatible strings. The same driver works over USB and Bluetooth. These only match when the transport knows the vendor id: a Bluetooth peripheral needs the PnP ID characteristic of its Device Information service, otherwise the generic driver binds. When a module with a driver is loaded, devices on the generic driver that match it are bound to it.
 
 ## The driver
 

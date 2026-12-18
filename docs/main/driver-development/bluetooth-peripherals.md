@@ -11,7 +11,9 @@ Drivers match a primary service with the compatible string `ble,svc:<uuid>` (`ta
 - 16-bit services: `ble,svc:180d` (Heart Rate)
 - 128-bit services: `ble,svc:6e400001-b5a3-f393-e0a9-e50e24dcca9e`
 
-A peer gets one driver: the one of its first service that has a driver, with the 128-bit (vendor) services before the 16-bit ones. The kernel's `hid_over_gatt` driver (`ble,svc:1812`) puts peripherals with the HID service on the [HID](hid.md) bus. On Linux, BlueZ handles HID peripherals itself instead. On ESP32, a peer that has no driver is disconnected, and BlueZ keeps the connection.
+A peer gets one driver: the one of its first service that has a driver, with the 128-bit (vendor) services before the 16-bit ones, and the Battery service last. The kernel's `hid_over_gatt` driver (`ble,svc:1812`) puts peripherals with the HID service on the [HID](hid.md) bus. On Linux, BlueZ handles HID peripherals itself instead. The kernel's `ble_battery` driver (`ble,svc:180f`) adds a power supply with the battery level of the peripheral, and `hid_over_gatt` adds one too when the peripheral has a battery.
+
+On ESP32, a peer that has no driver stays connected for 30 seconds. BlueZ keeps the connection. A driver that is loaded in that time binds to the peer right away.
 
 ## The driver
 
