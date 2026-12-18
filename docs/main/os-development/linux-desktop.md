@@ -97,10 +97,10 @@ Tasks and threads of Tactility run on the POSIX port of FreeRTOS, and it only ru
 
 ## Wi-Fi and Bluetooth drivers
 
-Both drivers talk to the system bus of D-Bus with libdbus. A worker thread reads the state of NetworkManager or BlueZ every 200 to 250 ms, compares it with the last state, and sends the differences to the subscribers as `WifiEvent`s and `BtEvent`s. The system keeps the pairings and the saved networks.
+Both drivers talk to the system bus of D-Bus with libdbus. A worker thread reads the state of NetworkManager every 200 to 250 ms, and the state of BlueZ after each of its signals (at least every 5 s), compares it with the last state, and sends the differences to the subscribers as `WifiEvent`s and `BtEvent`s. The system keeps the pairings and the saved networks.
 
 - The Wi-Fi driver gives each connection attempt a generation, so that a state that was read before the attempt can't complete it. The new connection of a password replaces the old saved ones when it connects, and is deleted when it doesn't. The attempt and the scan have deadlines that also apply when NetworkManager can't be read.
-- The Bluetooth driver registers a pairing agent with the capability `NoInputNoOutput`. The agent only approves pairings that Tactility started, and services of devices that are paired already. A new subscriber gets the HID devices that are connected already. The Bluetooth service attaches to the Bluetooth device when it starts, also when that's after the service, because the driver's `probe()` runs after boot.
+- The Bluetooth driver registers a pairing agent with the capability `NoInputNoOutput`, or `KeyboardDisplay` while an app (Bluetooth Manager) answers pairing requests. The agent only approves pairings that Tactility started, and services of devices that are paired already. A new subscriber gets the peers that are connected already. Connected Bluetooth LE peripherals get a peer device with a driver, see [Bluetooth LE Peripherals](../driver-development/bluetooth-peripherals.md). The Bluetooth service attaches to the Bluetooth device when it starts, also when that's after the service, because the driver's `probe()` runs after boot.
 
 ## Testing on a Raspberry Pi
 

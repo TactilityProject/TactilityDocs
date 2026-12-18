@@ -1,0 +1,40 @@
+# HID
+
+HID devices, such as keyboards, mice and gamepads, are on a bus of their own, independent of how they're connected. USB and Bluetooth LE are transports: each one adds a `HID_DEVICE_TYPE` device per HID interface or peer, and the kernel binds a driver to it.
+
+Read the [Kernel Concepts](../kernel-concepts/driver.md) first for how drivers, devices and modules work in general.
+
+## Binding
+
+The device is bound to the most specific driver whose compatible string matches (`tactility/drivers/hid.h`):
+
+| Compatible | Matches |
+|---|---|
+| `hid,vvvv:pppp` | One product: vendor and product id, lower case hex (`hid,054c:0ce6`) |
+| `hid,vvvv` | Every product of a vendor |
+| `hid,generic` | Every HID device: the kernel's generic driver for keyboards, mice and media keys |
+
+A module adds support for a device by adding a driver with one of the first two compatible strings. The same driver works over USB and Bluetooth.
+
+## The driver
+
+A HID driver is a `Driver` with `device_type = &HID_DEVICE_TYPE` and an `api` that points to a `HidDriverApi`:
+
+| Function | Purpose |
+|---|---|
+| `on_input_report(device, report_id, data, length)` | An input report arrived. Runs on the task of the transport: copy the data and don't block |
+
+In `start_device`, the driver reads the report descriptor and creates its own child devices, such as a keyboard or a mouse. It removes them again in `stop_device`.
+
+| Function | Purpose |
+|---|---|
+| `hid_get_info(device, info)` | The bus (USB or Bluetooth), vendor and product id |
+| `hid_get_report_descriptor(device, descriptor, length)` | The report descriptor |
+| `hid_send_report(device, type, report_id, data, length)` | Sends an output or feature report, e.g. keyboard LEDs or rumble |
+| `hid_descriptor_parse()`, `hid_field_get_value()` | Helpers to find the fields of a report and read their values |
+
+Media keys (the Consumer page) go to every callback that was added with `hid_consumer_key_callback_add()`. A driver passes them on with `hid_emit_consumer_key()`.
+
+## Transports
+
+A transport sets the `name` and the `config` (a `HidDeviceConfig` with the info, the report descriptor and a `HidTransportApi`) of a device, and calls `hid_device_add_start()`. It passes input reports with `hid_report_input()` and removes the device with `hid_device_stop_remove()`. Tactility has transports for USB host HID and for Bluetooth LE peripherals with the HID service (see [Bluetooth LE Peripherals](bluetooth-peripherals.md)).

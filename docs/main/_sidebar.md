@@ -52,7 +52,9 @@
   - [Device Properties](device-development/device-properties.md)
   - [Wiring Conventions](device-development/wiring.md)
 - Driver Development
+  - [Bluetooth LE Peripherals](driver-development/bluetooth-peripherals.md)
   - [Display](driver-development/display.md)
+  - [HID](driver-development/hid.md)
   - [IO Expander](driver-development/io-expander.md)
   - [Keyboard](driver-development/keyboard.md)
   - [Pointer](driver-development/pointer.md)

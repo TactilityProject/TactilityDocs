@@ -1,0 +1,39 @@
+# Bluetooth LE Peripherals
+
+When Tactility connects to a Bluetooth LE peripheral as central, the Bluetooth driver discovers its GATT services and adds a `BLE_PEER_TYPE` device for it. A driver for one of its services then binds to that device. This works the same on ESP32 (NimBLE) and on Linux (BlueZ).
+
+Read the [Kernel Concepts](../kernel-concepts/driver.md) first for how drivers, devices and modules work in general.
+
+## Binding
+
+Drivers match a primary service with the compatible string `ble,svc:<uuid>` (`tactility/drivers/ble_peer.h`), with the UUID in lower case:
+
+- 16-bit services: `ble,svc:180d` (Heart Rate)
+- 128-bit services: `ble,svc:6e400001-b5a3-f393-e0a9-e50e24dcca9e`
+
+A peer gets one driver: the one of its first service that has a driver, with the 128-bit (vendor) services before the 16-bit ones. The kernel's `hid_over_gatt` driver (`ble,svc:1812`) puts peripherals with the HID service on the [HID](hid.md) bus. A peer that has no driver is disconnected.
+
+## The driver
+
+A peer driver is a `Driver` with `device_type = &BLE_PEER_TYPE` and an `api` that points to a `BlePeerDriverApi`:
+
+| Function | Purpose |
+|---|---|
+| `on_notify(device, handle, data, length)` | A notification or indication of a characteristic that the driver subscribed to. Runs on the task of the transport: don't block |
+
+In `start_device`, the driver finds its characteristics and subscribes to them. The GATT functions block, so call them from the driver's own tasks (`start_device` is fine), never from `on_notify()`:
+
+| Function | Purpose |
+|---|---|
+| `ble_peer_find_service()`, `ble_gatt_service_find_characteristic()` | Find a service and its characteristics. Use the `handle` of a characteristic for the calls below |
+| `ble_peer_read()`, `ble_peer_write()` | Read or write a value. A write with a timeout of 0 doesn't wait, so `on_notify()` may use it |
+| `ble_peer_set_notify()` | Turn notifications or indications on or off |
+| `ble_peer_get_address()`, `ble_peer_get_name()`, `ble_peer_is_connected()` | About the peer |
+
+The transport pairs or encrypts the link when the peripheral requires it, and repeats the request.
+
+Optional link functions return `ERROR_NOT_SUPPORTED` when the transport can't do them (BlueZ): `ble_peer_get_rssi()`, `ble_peer_set_connection_params()`, `ble_peer_set_phy()` and `ble_peer_set_data_length()`.
+
+## Testing
+
+In the simulator, the mock Bluetooth driver has fake peripherals with GATT databases, so a driver can be tested without a radio.
