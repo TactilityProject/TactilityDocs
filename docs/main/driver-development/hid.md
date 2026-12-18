@@ -14,7 +14,7 @@ The device is bound to the most specific driver whose compatible string matches 
 | `hid,vvvv` | Every product of a vendor |
 | `hid,generic` | Every HID device: the kernel's generic driver for keyboards, mice and media keys |
 
-A module adds support for a device by adding a driver with one of the first two compatible strings. The same driver works over USB and Bluetooth.
+A module adds support for a device by adding a driver with one of the first two compatible strings. The same driver works over USB and Bluetooth. These only match when the transport knows the vendor id: a Bluetooth peripheral needs the PnP ID characteristic of its Device Information service, otherwise the generic driver binds.
 
 ## The driver
 
@@ -37,4 +37,4 @@ Media keys (the Consumer page) go to every callback that was added with `hid_con
 
 ## Transports
 
-A transport sets the `name` and the `config` (a `HidDeviceConfig` with the info, the report descriptor and a `HidTransportApi`) of a device, and calls `hid_device_add_start()`. It passes input reports with `hid_report_input()` and removes the device with `hid_device_stop_remove()`. Tactility has transports for USB host HID and for Bluetooth LE peripherals with the HID service (see [Bluetooth LE Peripherals](bluetooth-peripherals.md)).
+A transport sets the `name` and the `config` (a `HidDeviceConfig` with the info, the report descriptor and a `HidTransportApi`) of a device, and calls `hid_device_add_start()` from a task that may start drivers, not from an event callback of the radio or USB stack. It passes input reports with `hid_report_input()` and removes the device with `hid_device_stop_remove()`. Tactility has transports for USB host HID and for Bluetooth LE peripherals with the HID service (see [Bluetooth LE Peripherals](bluetooth-peripherals.md)).
