@@ -260,6 +260,7 @@ Each app in the package has an `app.<index>.` block, numbered from `0` without g
 - `app.<index>.stack.depth`: optional stack depth in words for the app's task (defaults to the scheduler's default, which is conservative - set this if your app needs more)
 - `app.<index>.hidden`: optional boolean that hides the app from the launcher, e.g. for an app that's only started by another app. Defaults to `false`.
 - `app.<index>.headless`: optional boolean for apps without a window. They can be started when no UI is available. Defaults to `false`.
+- `app.<index>.extensions`: optional comma-separated list of the file extensions that the app opens, without dots, e.g. `txt,md`. Case is ignored. Each extension has at most 15 letters and digits, and the whole list at most 63 characters. Requires manifest version `0.3`. See [Opening files](#opening-files).
 - `app.<index>.cleanup`: optional boolean that makes Tactility release what the app leaked when its `main()` returns: its tasks (after a grace period), open files and directories, and memory. It doesn't cover sockets, `dup()` or LVGL objects. Don't use it when the app hands memory, files or tasks over to the system, as they would be released twice. Defaults to `false`.
 
 In a package with more than one binary, each binary is built from its own subdirectory, named after its `app.<index>.binary` or `module.<index>.binary`.
@@ -292,6 +293,36 @@ The context can be configured before starting:
 Plain binaries that aren't installed are started with `app_start_context_for_location()` instead.
 
 The older `app_start()`, `app_start_for_result()`, `app_start_with_streams()` and `app_start_for_result_with_streams()` functions are deprecated.
+
+## Opening files
+
+An app that lists extensions in `app.<index>.extensions` handles files with those extensions. The extensions are registered when the app is installed, and when Tactility starts. The Files app then shows these files and opens them with the app.
+
+The app receives the path of the file as its only argument, in `argv[0]`:
+
+```c
+int main(int argc, char* argv[]) {
+    if (argc > 0) {
+        printf("Opening %s\n", argv[0]);
+    }
+    // ...
+}
+```
+
+To open a file with the app that handles it, call `app_start_file()` from `app/start.h`. It returns `ERROR_NOT_FOUND` when no app handles the extension:
+
+```c
+#include <app/start.h>
+
+AppInstanceId instance_id = 0;
+if (app_start_file("/sdcard/notes/todo.txt", &instance_id) == ERROR_NOT_FOUND) {
+    // No app opens .txt files
+}
+```
+
+`app_manager_find_file_handler()` from `app/manager.h` only looks up the app id, without starting it. When several apps handle the same extension, the app with the lowest app id is used.
+
+An app can also change its extensions while it runs, with `app_manager_set_file_extensions(app_id, "txt,md")`. It replaces the registered list, and an empty string removes it. The change lasts until the app is removed or Tactility restarts, when the manifest applies again.
 
 ## App results
 

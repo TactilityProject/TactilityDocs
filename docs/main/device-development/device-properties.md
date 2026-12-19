@@ -49,12 +49,24 @@ The device's full name is the vendor followed by the name. When the vendor is em
 
 ### USB device
 
-The USB device classes are enabled separately. They're all optional booleans that default to `false`, and they only work on targets with USB OTG (ESP32-S2, S3, P4 and H4):
+Only for a board whose USB port is wired to the USB pins of the MCU, on targets with USB OTG (ESP32-S2, S3, P4 and H4). Both are optional booleans that default to `false`:
 
-- `hardware.tinyUsbMsc`: USB mass storage, to access the SD card from a computer.
-- `hardware.tinyUsbHid`: USB HID, to act as a keyboard.
-- `hardware.tinyUsbMidi`: USB MIDI, to act as a MIDI controller.
-- `hardware.tinyUsbCdc`: a USB serial console next to HID or MIDI. Only set it when the device's `.dts` file has an enabled `usbdevicecdc0` node.
+- `hardware.usbDeviceModeEnabled`: the device can act as a USB device: mass storage (to access the SD card from a computer), HID (a keyboard) and MIDI (a MIDI controller). The device's `.dts` file must include `dts/esp32-usbdevice.dtsi`, which has the `usbdevice0` node with these classes.
+- `hardware.tinyUsbCdc`: a USB serial console next to HID or MIDI. Needs `hardware.usbDeviceModeEnabled`, and a `usbdevicecdc0` node that the device's `.dts` file adds to `usbdevice0`.
+
+```dts
+/include/ "dts/esp32s3.dtsi"
+/include/ "dts/esp32-usbdevice.dtsi"
+
+// Only with hardware.tinyUsbCdc
+&usbdevice0 {
+	usbdevicecdc0 {
+		compatible = "espressif,esp32-usbdevice-cdc";
+	};
+};
+```
+
+`hardware.tinyUsbMsc`, `hardware.tinyUsbHid` and `hardware.tinyUsbMidi` were replaced by `hardware.usbDeviceModeEnabled`.
 
 ## modules
 

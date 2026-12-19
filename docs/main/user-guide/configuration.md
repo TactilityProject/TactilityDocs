@@ -14,7 +14,13 @@ Properties:
 
 ### Boot logo
 
-Place a PNG image at `/{user_data}/boot.png` to replace the Tactility logo on the boot screen. It is shown at its own size, centered, and transparent pixels show the background. Pick a size that fits the display, as the image isn't scaled. A large image slows down the boot: a warning is logged when reading and showing it takes more than half a second. A file larger than 512 KiB, or one that doesn't fit in memory or can't be decoded, is skipped and the Tactility logo is shown instead. The logo of the USB mass storage mode isn't replaced.
+Place an image in `/{user_data}` to replace the Tactility logo on the boot screen. Tactility uses the first of these files that exists:
+
+- `boot.svg`: an SVG image, scaled to fill about a ninth of the display. Text must be converted to paths (in Inkscape: **Path → Object to Path**), and embedded images aren't shown.
+- `boot.png`: a PNG image, shown at its own size.
+- `boot.jpg` or `boot.jpeg`: a baseline JPEG image, shown at its own size. Progressive JPEG images aren't supported.
+
+The image is centered, and transparent pixels show the background. Pick a size that fits the display for a PNG or JPEG image, as it isn't scaled. A large image slows down the boot: a warning is logged when reading and showing it takes more than half a second. A file larger than 512 KiB, or one that doesn't fit in memory or can't be decoded, is skipped and the Tactility logo is shown instead. The logo of the USB mass storage mode isn't replaced.
 
 ## System
 

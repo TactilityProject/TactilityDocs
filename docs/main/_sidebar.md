@@ -60,6 +60,7 @@
   - [Keyboard](driver-development/keyboard.md)
   - [Pointer](driver-development/pointer.md)
   - [Radio](driver-development/radio.md)
+  - [USB Host Devices](driver-development/usb-host.md)
   - [Wi-Fi](driver-development/wifi.md)
   - [SPI Controller](driver-development/spi-controller.md)
 - OS Development

@@ -78,7 +78,7 @@ A device can replace any of them by placing a file at the same relative path in 
 For example, to use a custom boot logo:
 
 ```
-Devices/your-device-identifier/system/app/Boot/assets/logo.png
+Devices/your-device-identifier/system/boot.png
 ```
 
-The boot app also has `logo_small.png`, `logo_large.png` and `logo_usb*.png` variants. Variants that aren't overridden use the default files.
+The PNG image is shown at its own size, so pick one that fits the display. Without it, the boot screen shows the Tactility logo from `boot.svg`, scaled to the display. The logo of the USB mass storage mode (`boot_usb.svg`) can be replaced with an SVG image at the same path.
