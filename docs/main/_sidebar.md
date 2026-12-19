@@ -4,6 +4,7 @@
   - [Navigation](user-guide/navigation.md)
   - [Files](user-guide/files.md)
   - [Image Viewer](user-guide/image-viewer.md)
+  - [USB Devices](user-guide/usb-devices.md)
   - [Configuration](user-guide/configuration.md)
   - [Shell and Terminal](user-guide/shell-and-terminal.md)
   - [Linux Desktop](user-guide/linux-desktop.md)
