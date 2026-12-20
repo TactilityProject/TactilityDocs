@@ -66,17 +66,56 @@ The subscription structs are owned by the caller, and need no heap allocation. T
 | Events | Subscribe | Poll |
 |---|---|---|
 | App lifecycle and results | `app_event_subscribe()` | `app_event_poll()` |
-| System events (e.g. time changed) | `system_event_subscribe()` | `system_event_poll()` |
+| System events (e.g. time changed), see [System events](#system-events) | `system_event_subscribe()` | `system_event_poll()` |
 | Wi-Fi | `wifi_event_subscribe()` | `wifi_event_poll()` |
 | Bluetooth | `bluetooth_event_subscribe()` | `bluetooth_event_poll()` |
 | App streams (another app's output) | `app_stream_subscribe()` | `app_stream_read()` |
 
 ### Queue sizes
 
-Each subscription has a small queue (e.g. 4 events for Wi-Fi and app events). When a subscriber doesn't keep up, new events for it are dropped. So:
+Each subscription has a small queue: 4 events for Wi-Fi and app events, 8 for Bluetooth. When a subscriber doesn't keep up, new events for it are dropped. So:
 - Drain every subscription completely after each wake-up: one wake-up can mean several events.
 - Don't do slow work between waking up and polling. Poll first, then process.
 - Don't rely on getting every intermediate state: read the current state from the source when you need it to be accurate.
+
+## System events
+
+System events (`<tactility/system_event.h>`) are emitted by the kernel and the system for changes that concern everyone:
+
+| Event | Data |
+|---|---|
+| `KERNEL_EVENT_BOOT_COMPLETED` | None |
+| `KERNEL_EVENT_NETWORK_CONNECTED` | `struct NetworkConnectedEvent` (device, IPv4 address, gateway) |
+| `KERNEL_EVENT_NETWORK_DISCONNECTED` | `struct NetworkDisconnectedEvent` (device) |
+| `KERNEL_EVENT_FILE_SYSTEM_MOUNTED` | `struct FileSystemMountedEvent` |
+| `KERNEL_EVENT_FILE_SYSTEM_UNMOUNTED` | `struct FileSystemUnmountedEvent` |
+| `KERNEL_EVENT_SERVICE_STARTED` | `struct ServiceStartedEvent` (service id) |
+| `KERNEL_EVENT_SERVICE_STOPPED` | `struct ServiceStoppedEvent` (service id) |
+| `KERNEL_EVENT_TIME_CHANGED` | None. Emitted when the system time is set (NTP, RTC or by hand) |
+| `KERNEL_EVENT_LOCATION_TIME` | `struct LocationTimeEvent`. At most once per minute while a satellite provider has a fix |
+| `KERNEL_EVENT_POWER_PREPARE` | `struct PowerEvent`, see [Power](power.md#events) |
+| `KERNEL_EVENT_POWER_RESUMED` | `struct PowerEvent`, see [Power](power.md#events) |
+
+A system event subscription works differently from the other sources:
+
+- It is for one event type. Set `sub.event.type` before `system_event_subscribe()`.
+- It holds only the latest event, not a queue. When an event is emitted twice between two polls, only the last one is seen.
+- `system_event_poll(&sub)` returns `ERROR_NONE` when a new event arrived. Read its data from `sub.event`, or copy it with `system_event_get_data()`.
+
+```c
+struct SystemEventSubscription network_sub = {0};
+network_sub.event.type = KERNEL_EVENT_NETWORK_CONNECTED;
+check(system_event_subscribe(&network_sub, &event_group) == ERROR_NONE);
+
+// After a wake-up
+if (system_event_poll(&network_sub) == ERROR_NONE) {
+    // The network connected
+}
+
+system_event_unsubscribe(&network_sub);
+```
+
+`system_event_emit()` emits an event. It calls the callbacks of `system_event_callback_add()` on the caller's task before it returns, so use a callback only when every single event matters.
 
 ## When callbacks are still used
 
@@ -88,6 +127,7 @@ Some APIs still take a callback, where nothing else is practical: LVGL's widget 
 ## When you emit events
 
 When you write a component that others need to hear from (a driver, a service), offer a subscription instead of a callback:
+- Claim a bit for each subscription with `task_event_group_claim_bit()`, and release it with `task_event_group_release_bit()` when it unsubscribes.
 - Queue events per subscriber by value, and signal the subscriber's bit with `task_event_group_signal()`.
 - Never wait for a subscriber: when its queue is full, drop the event for that subscriber.
 - Protect the subscriber list with a mutex, but never call into subscriber code while holding it.

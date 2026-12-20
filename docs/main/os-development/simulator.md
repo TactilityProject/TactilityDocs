@@ -15,6 +15,8 @@ Stable is the latest official release, Beta is the next release for testing, and
 
 The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `develop/`, named in `simulator-linux-x86_64.json` and `simulator-macos-arm64.json`.
 
+With the [SDK](../app-development/tt.md), `tt simulator` downloads the simulator build of the SDK's version for your computer and runs it. Arguments after `tt simulator` are passed to the simulator.
+
 To run Tactility on a Linux computer with its own hardware, such as a Raspberry Pi, see [Linux Desktop](../user-guide/linux-desktop.md) instead.
 
 ## Running the official Simulator build
@@ -25,7 +27,7 @@ If you only want to run the simulator from a downloaded Tactility release, you o
 
 *(macOS)*
 
-macOS simulator support is a work in progress.
+The macOS build runs on Apple silicon. It needs no extra dependencies.
 
 *(Windows 11)*
 
@@ -81,8 +83,6 @@ The simulator's devicetree (`Devices/simulator/simulator.dts`) has mock devices 
 
 The simulator shares its SDL drivers (`Drivers/sdl-module`) with [Linux Desktop](linux-desktop.md), which runs Tactility on Linux computers with the hardware of the computer instead of mock devices.
 
-## Building
-
 ## Building on Windows 11 (with WSL + Ubuntu)
 
 Install WSL and open the Ubuntu application from your start menu, then follow the Linux guide below.
@@ -125,24 +125,33 @@ Clone the repository:
 git clone https://github.com/TactilityProject/Tactility.git --recurse-submodules
 ```
 
+The code generators need these Python packages, in the Python that CMake finds first:
+
+```sh
+python3 -m venv ~/.venvs/tactility
+~/.venvs/tactility/bin/pip install -r Libraries/mbedtls/scripts/driver.requirements.txt lark==1.3.1 pyyaml==6.0.3
+```
+
 From the project folder, run:
 
 ```sh
 cmake -S ./ -B buildsim
-cmake --build buildsim --target FirmwareSim
+cmake --build buildsim --target Tactility
 ```
+
+Don't build from a shell where the ESP-IDF environment is active: when `ESP_IDF_VERSION` is set, CMake configures an ESP32 build instead.
 
 Then go to the `Data/` folder and start the executable from there:
 
 ```sh
 cd Data
-../buildsim/Firmware/FirmwareSim
+../buildsim/Tactility/Tactility
 ```
 
 ## Building on native Windows
 
 Native Windows is not possible out-of-the-box.
-FreeRTOS froms the base for all Tactility development and it requires POSIX threads (pthreads) to work.
+FreeRTOS forms the base for all Tactility development and it requires POSIX threads (pthreads) to work.
 
 There is [a work-around with a custom "port layer"](https://www.freertos.org/Documentation/02-Kernel/03-Supported-devices/04-Demos/03-Emulation-and-simulation/Windows/FreeRTOS-Windows-Simulator-Emulator-for-Visual-Studio-and-Eclipse-MingW)
 that makes it run with MingW and Visual Studio, but it's currently not being considered to actively support this. 

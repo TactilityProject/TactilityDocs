@@ -81,7 +81,7 @@ Use designated initializers for the `DisplayApi`, so that the functions a panel 
 
 | Format | Pixels | Use |
 |---|---|---|
-| `DISPLAY_COLOR_FORMAT_RGB565` (+ `_SWAPPED`, `BGR565`, `BGR565_SWAPPED`) | 16 bpp | Most color panels. The swapped variants make LVGL swap the bytes for SPI panels |
+| `DISPLAY_COLOR_FORMAT_RGB565` (+ `_SWAPPED`, `BGR565`, `BGR565_SWAPPED`) | 16 bpp | Most color panels. With the swapped variants, the LVGL bridge swaps the bytes of every flushed area in software, for SPI panels that take big endian pixels. This costs CPU time for every flush |
 | `DISPLAY_COLOR_FORMAT_RGB888` | 24 bpp | Panels with 24-bit color |
 | `DISPLAY_COLOR_FORMAT_MONOCHROME` | 1 bpp | Black and white panels (see [Monochrome panels](#monochrome-1-bpp-panels)) |
 | `DISPLAY_COLOR_FORMAT_GRAYSCALE8` | 8 bpp luminance, `0x00` is black | Grayscale panels, and black and white panels that want partial updates |
@@ -121,9 +121,9 @@ The kernel's display functions (`display_draw_bitmap()`, `display_swap_xy()`, `d
 | Callback | Called |
 |---|---|
 | `on_draw_bitmap` | Before the driver's `draw_bitmap()`, so a pointer into a frame buffer is still valid |
-| `on_swap_xy`, `on_mirror`, `on_set_gap`, `on_invert_color`, `on_disp_on_off`, `on_clear`, `on_refresh` | After the driver's function, whatever its result |
+| `on_swap_xy`, `on_mirror`, `on_set_gap`, `on_invert_color`, `on_disp_on_off`, `on_clear`, `on_refresh` | After the driver's function, only when it returned `ERROR_NONE` |
 
-Every callback gets the display `Device*` first and returns nothing. Members can be `NULL`. Callbacks run on the drawing task, so they must be fast and must not block. The `DisplayHook` itself must stay valid (static storage), and a callback can still run while the hook is being cleared.
+Every callback gets the display `Device*` first and returns nothing. Members can be `NULL`. Callbacks run on the task that called the display function, so they must be fast and must not block. The `DisplayHook` itself must stay valid (static storage), and a callback can still run while the hook is being cleared.
 
 ### Shared SPI buses
 
@@ -137,6 +137,8 @@ Return `DISPLAY_COLOR_FORMAT_MONOCHROME` for panels that store 1 bit per pixel, 
 - LVGL renders in parts. Areas start and end on multiples of 8 pixels in both directions, except that the last area can end at the edge of the screen. Report `REQUIRES_FULL_FRAME` if the panel can only take the whole screen.
 - Converting to the panel's own memory layout is the driver's job. For example, the SSD1306 stores vertical 8-pixel columns ("pages"), so `ssd1306_draw_bitmap()` transposes the rows.
 
+Devices with a black and white display set `font.bitsPerPixel=1` in [device.properties](../device-development/device-properties.md), so the 1 bpp fonts are in the firmware.
+
 Only use `DISPLAY_COLOR_FORMAT_GRAYSCALE8` for panels that show shades of gray. Code that reads the color format, such as the font cache and apps that dither their images, relies on `MONOCHROME` for black and white panels.
 
 ## E-paper and other slow panels
@@ -146,7 +148,7 @@ E-paper panels take hundreds of milliseconds or more per update and keep a faint
 - LVGL redraws at most every 100 ms instead of every 17 ms, so scrolled content moves in fewer, bigger steps.
 - Touch long presses take 2 seconds instead of the default, as taps would otherwise turn into long presses during the slow updates.
 - Scrolling stops when the finger is lifted. Scroll momentum would redraw the scrolled area for every step, and on a slow panel the content then crawls on for seconds.
-- On devices with PSRAM, the draw buffer is in PSRAM and holds the whole screen. A redraw then reaches `draw_bitmap()` in one call. With a smaller buffer, a driver that starts a panel update shortly after the first part arrives can update the screen in two visible steps, when rendering the rest takes longer than that delay.
+- On devices with PSRAM, the draw buffer is in PSRAM and holds the whole screen. A redraw then reaches `draw_bitmap()` in one call. With a smaller buffer, a driver that starts a panel update shortly after the first part arrives can update the screen in two visible steps, when rendering the rest takes longer than that delay. Boards with these displays don't set `lvgl.drawBufferLines` or `lvgl.preferExternalRam`, so they keep this buffer.
 - `clear()` is called when the display is bound to LVGL: at startup, and after an app that stopped LVGL (and may have drawn directly) closes.
 - After 5 seconds without activity, the whole screen is redrawn once and `refresh()` is called.
 

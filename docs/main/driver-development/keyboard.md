@@ -24,6 +24,8 @@ A keyboard driver is a `Driver` with `device_type = &KEYBOARD_TYPE` and an `api`
 
 Use `keyboard_has_capability(device, KEYBOARD_CAPABILITY_RESTRICTED)` to check it.
 
+Examples of restricted keyboards: `Drivers/gpio-encoder-module`, `Drivers/button-control-module` and `Drivers/gpio-trackball-module`. A device that can act as a keyboard or as something else adds the keyboard as a child device. The GPIO trackball (`TRACKBALL_TYPE`) does this: it creates a `KEYBOARD_TYPE` child for arrow keys and Enter, or a `MOUSE_TYPE` child, depending on its mode (`default-mode` in the devicetree, or the user's settings).
+
 ## Key events
 
 Each event is a `KeyboardKeyData`:

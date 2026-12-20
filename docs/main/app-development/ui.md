@@ -18,7 +18,7 @@ This has a few consequences for `create_widgets(lv_obj_t* parent, void* user_dat
 - It can be called many times, so it must rebuild the UI from your app's current state, which you keep in your own context (passed as `user_data`), not in the widgets.
 - It must only rebuild what's already decided. Decisions (e.g. what to do with the result of a dialog or a child app) belong in your app's `main()` loop.
 - It can run on another app's task: the one whose window was removed. Don't use thread-local state, and don't call window manager functions from it, as that would deadlock.
-- Anything that refers to the widgets, like an `lv_timer` or stored `lv_obj_t*` pointers, must stop or be cleared when the widgets are deleted. Use an `LV_EVENT_DELETE` callback on one of the widgets, or `window_manager_create_ext()` with a `destroy_widgets` callback.
+- Anything that refers to the widgets, like an `lv_timer` or stored `lv_obj_t*` pointers, must stop or be cleared when the widgets are deleted. Use an `LV_EVENT_DELETE` callback on one of the widgets, or `window_manager_create_ext()` with a `destroy_widgets` callback (see below).
 
 ```c
 static void on_widgets_deleted(lv_event_t* event) {
@@ -36,6 +36,19 @@ static void create_widgets(lv_obj_t* parent, void* user_data) {
 }
 ```
 
+`window_manager_create_ext()` takes a `destroy_widgets` function, which is called every time the widgets of the window are deleted, after a `create_widgets` call that ran:
+
+```c
+static void destroy_widgets(void* user_data) {
+    struct Context* ctx = user_data;
+    ctx->label = NULL;
+}
+
+WindowId window = window_manager_create_ext(app_instance_id, create_widgets, destroy_widgets, ctx);
+```
+
+It runs on the LVGL task with the LVGL lock held. Only clear your own pointers there: don't call window manager functions and don't take any other lock, as that can deadlock. Your app's task checks the pointers with the LVGL lock held, and skips the update while they are `NULL`.
+
 ## The LVGL lock
 
 LVGL isn't thread-safe. `create_widgets` and LVGL event callbacks run with the LVGL lock already held. When your app's own task (e.g. its `main()` loop) changes widgets, it must hold the lock:
@@ -48,7 +61,7 @@ lv_label_set_text(ctx->label, "Connected");
 lvgl_unlock();
 ```
 
-Use `lvgl_try_lock(timeout)` when you'd rather skip an update than wait. Keep the lock short: the whole UI stops updating while you hold it.
+Use `lvgl_try_lock(timeout)`, with the timeout in ticks, when you'd rather skip an update than wait. Keep the lock short: the whole UI stops updating while you hold it.
 
 Remember that the widgets might not exist at that moment (see [Windows](#windows)), so check your stored pointers inside the lock.
 
@@ -63,10 +76,11 @@ Do the file work in your app's own task, keep the result in your context, and ma
 
 ## Layout and screen sizes
 
-Tactility runs on displays from 135×240 to 1280×720 pixels, in portrait and landscape. Make your layout adapt to the screen instead of using fixed positions and sizes:
+Tactility runs on displays from small ones (about 2", such as 170×320, and 384×168) to tablets (7" or larger, up to 1280×720), in portrait and landscape. Make your layout adapt to the screen instead of using fixed positions and sizes:
 - Prefer a flat structure that positions widgets with `lv_obj_align_to()` over nested containers with flex or grid layouts (see below). Use percentages (`LV_PCT(100)`) for sizes.
 - Use flex layouts for what they're good at: a collection of items of the same kind, such as a wrapping row of chips, or a list.
 - Size things relative to the font size (e.g. `lvgl_get_text_font_height(FONT_SIZE_DEFAULT)`) instead of in pixels.
+- Set margins and paddings in density-independent pixels with `LV_DPX()`, not in raw pixels.
 - Use `lvgl_theme_get_spacing()` and `lvgl_theme_get_size()` (`<lvgl/theme.h>`) for custom paddings and sizes. They range from 0 (compact) to 100 (regular), and users set them in the Appearance app. `lvgl_theme_lerp(compact, regular, percent)` interpolates between the two values.
 - On round or rounded displays, use the [Insets](insets.md) API for content near the edges.
 
@@ -124,7 +138,7 @@ Call `system_bars_set_page_buttons_visible()` again when the number of pages cha
 system_bars_set_main_action(LVGL_ICON_SHARED_SETTINGS, on_main_action_pressed, user_data);
 ```
 
-The page bar also has a **notifications button** that belongs to the system, not to your app. It stays across apps and windows. See [Notifications](notifications.md) to post notifications. The owner of the system bars shows it with `system_bars_set_notification_visible()`, switches it to its unread icon with `system_bars_set_notification_unread()`, and receives the press through `SystemBarsConfig.show_notifications`.
+The page bar also has a **notifications button** that belongs to the system, not to your app. It stays across apps and windows. See [Notifications](notifications.md) to post notifications.
 
 The callbacks run on the LVGL task, with the LVGL lock held. The window manager resets the page buttons and the main action when your window's widgets are deleted, so set them in `create_widgets` every time. `system_bars_set_statusbar_visible()` hides the statusbar for a full screen app. Show it again when your widgets are destroyed.
 
@@ -135,7 +149,7 @@ The callbacks run on the LVGL task, with the LVGL lock held. The window manager 
 ```c
 static void on_result(int32_t button_index, void* user_data) {
     // Runs on the dialog's own task. WINDOW_DIALOG_DISMISSED when no button was pressed.
-    Context* ctx = user_data;
+    struct Context* ctx = user_data;
     ctx->deleteConfirmed = button_index == 0;
     task_event_group_signal(ctx->event_group, ctx->dialog_bit);
 }
@@ -147,12 +161,13 @@ window_manager_alert_dialog(app_instance_id, "Delete file", "This can't be undon
 - `window_manager_file_dialog()` picks files or folders, see [File dialog](#file-dialog).
 - `window_manager_progress_dialog()` shows the progress of work that your app does, see [Progress dialog](#progress-dialog).
 - `window_manager_emoji_dialog()` lets the user pick an emoji, e.g. for a chat message. The result function gets it as UTF-8, or `NULL` when the dialog was dismissed. The text font shows emoji through its emoji fallback font.
-- `window_manager_alert_dialog()` shows a title, a message and buttons. `window_manager_input_dialog()` adds a text field and the buttons OK and Cancel. The result function gets `confirmed` and the text. Enter in the text field acts as OK. `window_manager_selection_dialog()` shows a list of items and gives the index of the selected one. With one item, nothing is shown and the result is that item.
+- `window_manager_alert_dialog()` shows a title, a message and buttons. `window_manager_input_dialog()` adds a text field and the buttons OK and Cancel. The result function gets `confirmed` and the text. Enter in the text field acts as OK. `window_manager_selection_dialog()` shows a list of items and gives the index of the selected one. With one item, nothing is shown and the result is that item. `window_manager_selection_dialog_with_icons()` also takes an icon per item (`LVGL_ICON_SHARED_*` from `<lvgl/icons/shared.h>`, or `NULL` for none).
+- `window_manager_color_dialog()` lets the user pick a colour, see [Colour dialog](#colour-dialog).
 - The calls don't block, so you can call them from any task and from LVGL callbacks. The texts are copied.
 - Only one dialog is shown at a time, and your app needs a window that is topmost. Otherwise the call fails with `ERROR_RESOURCE_BUSY` or `ERROR_INVALID_STATE`.
 - A dialog closes when a button is pressed, when the backdrop is clicked, when Escape is pressed, or when your window stops being topmost. The last three give `WINDOW_DIALOG_DISMISSED` (-1). `window_manager_dialog_dismiss()` closes it from code.
 - Every dialog runs on a task of its own, and the result function runs on that task after the dialog is gone and the focus is back with your app. The LVGL lock isn't held, so the function can show another dialog or do slow work. It is usually simplest to store the result and signal your own event group, so your event loop continues.
-- When your app removes its window while a dialog is shown, the dialog is closed without calling the result function, so it never sees your freed state.
+- When your app removes its window while a dialog is shown, the dialog is closed. A result function that hasn't started isn't called anymore. One that is running makes `window_manager_remove()` wait until it returns, so your state can be freed after `window_manager_remove()`. Because of that, a result function must not call `window_manager_remove()` for a window of its app, and your app must not hold a lock that the result function needs while it removes the window.
 
 The built-in dialog apps ([System dialogs](fundamentals.md#system-dialogs)) are deprecated. They still work for apps that start them by id.
 
@@ -163,7 +178,7 @@ The built-in dialog apps ([System dialogs](fundamentals.md#system-dialogs)) are 
 ```c
 static void on_cancel(WindowProgressDialogId id, void* user_data) {
     // Runs on the dialog's own task, after the dialog is gone
-    Context* ctx = user_data;
+    struct Context* ctx = user_data;
     if (id == ctx->progress_dialog) {
         task_event_group_signal(ctx->event_group, ctx->cancel_bit);
     }
@@ -225,6 +240,31 @@ Pass `NULL` as the options to pick one existing file, starting at the root of th
 - On small displays the dialog fills the area of your app. While it is shown, it uses the page buttons of the [system bars](#system-bars), and hides the main action. Yours are restored when it closes.
 - Your result function runs after the dialog is gone, and another dialog can be shown before your task handled the result. When your app keeps state that belongs to a request, such as whether it is opening or saving, don't start another request until the result was used.
 
+### Colour dialog
+
+`window_manager_color_dialog()` lets the user pick a colour from a palette, with hue, saturation and brightness, or as RGB hex text:
+
+```c
+static void on_color_picked(WindowColorDialogResult result, uint32_t color, void* user_data) {
+    // Runs on the dialog's own task, after the dialog is gone
+    struct Context* ctx = user_data;
+    if (result == WINDOW_COLOR_DIALOG_PICKED) {
+        ctx->color = color; // 0xRRGGBB
+        task_event_group_signal(ctx->event_group, ctx->color_bit);
+    }
+}
+
+const struct WindowColorDialogOptions options = {
+    .title = "Accent colour",
+    .color = 0x2196F3,
+    .show_default_button = false,
+};
+window_manager_color_dialog(app_instance_id, &options, on_color_picked, ctx);
+```
+
+- The result is `WINDOW_COLOR_DIALOG_PICKED` (OK), `WINDOW_COLOR_DIALOG_DISMISSED`, or `WINDOW_COLOR_DIALOG_DEFAULT`. The colour is only valid for `WINDOW_COLOR_DIALOG_PICKED`.
+- `show_default_button` adds a Default button, e.g. to go back to the colour of the theme.
+
 ## Fonts and icons
 
 Tactility has three text sizes and several icon fonts, all scaled from the device's default font size (`<lvgl/fonts.h>`):
@@ -243,7 +283,8 @@ Only the icons that Tactility uses are included. See [Icons and Fonts](../os-dev
 The theme styles all widgets. Users can switch between light and dark mode and choose the colors in the Appearance settings, and monochrome displays use a monochrome theme.
 
 To look right in all of them:
-- Don't hardcode colors. Use the theme's styling, or take colors from the theme with `lv_theme_get_color_primary(obj)` and `lv_theme_get_color_secondary(obj)`.
+- Don't hardcode colors. Use the theme's styling, or take colors from the theme with `lv_theme_get_color_primary(obj)` and `lv_theme_get_color_secondary(obj)`. They give the tones for the current light or dark mode.
+- Don't use the colors of `lvgl_theme_get_settings()` for text or icons. They are the seed colors that the user chose, and don't have enough contrast.
 - Check `lvgl_theme_is_mono()` (`<lvgl/theme.h>`) before using colors that only make sense on a color display.
 - The theme draws the selection outline of everything that can be selected, with one width: 2 dp, or 1 dp when the UI size is below 40. Let the theme do it, for example by using a card or an icon button for something that can be selected.
 

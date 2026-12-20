@@ -32,14 +32,16 @@ The "Build Firmware" workflow (`.github/workflows/build.yml`) runs for pull requ
    - a push to `main` publishes the **develop** firmware and the `-dev` SDKs, which replace the previous ones
    - a push to `beta` publishes the **beta** firmware and a new `-beta.N` SDK, and points `sdk/<version>-beta.json` at it
    - a push to `stable` publishes the SDK right away, and the **stable** firmware after an approval (see [Stable releases](#stable-releases))
-   - a pull request into `main` can be published as a **snapshot** by hand (see [Snapshot builds](#snapshot-builds))
+   - a pull request can be published as a **snapshot** by hand (see [Snapshot builds](#snapshot-builds))
    - a push to `main` also publishes the [tt tool](../app-development/tt.md) (`sdk/tt.zip` and `sdk/tt.json`)
 
 An SDK with a beta or stable version is never overwritten, so an app's `target.sdk` always names the SDK it was built against.
 
 Every SDK version on the CDN (`sdk/<version>/`) has the SDK of each platform, and `tools.zip` (the tools that `tt` runs for that version, with the project templates of `tt app create` in `NewProject/`: a `gui`, a `terminal` and a `module` variant). `index.json` lists them all. The CDN feeds the [Web Installer](../user-guide/installing-firmware.md), and `tt` downloads the SDKs and tools from it.
 
-"Build Simulator" builds the simulator for Linux and macOS, and "Tests" runs the unit tests. The "Build Linux Desktop" job builds [Linux Desktop](linux-desktop.md#building-releases) for `aarch64` and `x86_64`. It only uploads the archives as workflow artifacts, it doesn't publish them to the CDN.
+"Build Simulator" builds the simulator for Linux and macOS, and "Tests" runs the unit tests. The "Build Linux Desktop" job builds [Linux Desktop](linux-desktop.md#building-releases) for `aarch64` and `x86_64`. Their archives are published to the CDN with the firmware (see [Publishing](linux-desktop.md#publishing)).
+
+A push to `stable` also creates a GitHub release, once the stable firmware is published (the `CreateReleaseGithub` job). Its notes are generated from the titles of the pull requests since the previous stable release, grouped by label (`.github/release.yml`). Pull requests with the `promotion` or `skip-changelog` label are left out. `Buildscripts/package-release-assets.py` adds the files of the build: the firmware, symbols, SDKs, simulators and Linux desktop builds.
 
 ## Release channels
 
@@ -48,9 +50,7 @@ Every SDK version on the CDN (`sdk/<version>/`) has the SDK of each platform, an
 | `stable` | Stable | pushes to `stable` | `firmware/stable/` |
 | `beta` | Beta | pushes to `beta` | `firmware/beta/` |
 | `develop` | Develop | pushes to `main` | `firmware/develop/` |
-| `snapshot` | Snapshot | pull requests into `main`, and local builds | `firmware/snapshot/` |
-
-During the move to these channels, two folders serve devices with older firmware: the `snapshot` folder keeps getting the builds of `main` for devices on the old Beta channel, and snapshot builds go to the `develop` folder for devices on the old Develop channel. When the CDN logs show that old devices stopped using the `snapshot` folder, `main` stops publishing there and snapshots move to it.
+| `snapshot` | Snapshot | pull requests, published by hand | `firmware/snapshot/` |
 
 A build stores its channel, its source, its git commit and its build time, which `Buildscripts/generate-build-info.py` writes to `build/build_info.json` and into the firmware (`Tactility/Private/Tactility/BuildInfo.h`). The channel comes from the `TT_BUILD_CHANNEL` environment variable (`stable`, `beta`, `develop` or `snapshot`), which the CI sets per build. Without it, a build is `snapshot`. The build time stays the same while the commit doesn't change, so incremental builds don't recompile. System Info shows the commit as "Build" and the build time as "Created".
 
@@ -91,7 +91,7 @@ An OTA update only writes the app partition: the bootloader and the partition ta
 
 ### Snapshot builds
 
-When the build of a pull request into `main` succeeds, a bot comment on the pull request offers a **Publish snapshot** checkbox. Ticking it starts `publish-snapshot.yml`, which publishes that build as a snapshot and unticks the box again. Only people with write access to the repository can tick it. Pull requests from forks don't get the comment.
+When the build of a pull request succeeds, a bot comment on the pull request offers a **Publish snapshot** checkbox. Ticking it starts `publish-snapshot.yml`, which publishes that build as a snapshot and unticks the box again. Only people with write access to the repository can tick it. Pull requests from forks don't get the comment.
 
 ### Stable releases
 
@@ -124,6 +124,7 @@ Every name contains the CRC32 of the file or of what it's made from, so a name n
 4. Promote TactilityApps `beta` to `stable`. Its apps are published to `apps/stable/0.8/`.
 5. Approve the firmware in the `stable` environment.
 6. Set `version.txt` on `main` to the next minor version (e.g. `0.9.0`), and `sdk.version` of TactilityApps `main` too. Until then, builds of `main` fail, as `v0.8.0` is tagged.
+7. In TactilityDocs, copy `docs/main/` to `docs/v0.8.0/`. It's published at `https://docs.tactilityproject.org/v0.8.0/`.
 
 A patch release fixes `stable` with the next patch version in `version.txt` (e.g. `0.8.1`), and is merged down. `main` keeps its own `version.txt`. A patch release must not change the SDK, so the apps of `0.8.0` keep working.
 
@@ -142,7 +143,7 @@ The `Buildscripts/` folder has scripts to package local builds:
 | `release-sdk-current.py` | Only builds the TactilitySDK for the current build |
 | `release-tools-current.py` | Only exports the tools that `tt` runs, with `NewProject/`, into `release/sdk/<version>/tools` |
 | `release-tt.py` | Creates `tt.zip` and `tt.json` for the CDN in `release/tt/` |
-| `release-simulator.sh <build-dir> <target>` | Packages a simulator build with its `Data/` folders |
+| `release-simulator.sh <build-dir> <target>` | Packages a simulator build: the executable, `version.txt` and an empty `data/` folder |
 
 A firmware release contains `flash.sh` and `flash.ps1` to flash it with esptool, and `merge.sh`/`merge.ps1` to merge the binaries into a single image (see [Installing Firmware](../user-guide/installing-firmware.md)).
 

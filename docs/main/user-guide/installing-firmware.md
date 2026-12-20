@@ -5,8 +5,8 @@
 The easiest way to install Tactility is the [Web Installer](https://install.tactilityproject.org). It runs in a browser with Web Serial support (e.g. Chrome or Edge on a computer):
 
 1. Connect the device with a USB cable.
-2. Select your device in the Web Installer, and choose **Main** (the official release) or **Beta** (the latest development version).
-3. Choose the device's serial port, and start the installation. Installing with the **erase** option is recommended, especially for a first installation.
+2. Select your device in the Web Installer, and choose **Stable** (the official release) or **Beta** (the next release, for testing). Turn on **Show Develop builds** to also get **Develop**, with the latest changes. See [Release Channels](../release-channels.md).
+3. Press **Install now**, choose the device's serial port and confirm. **Erase the device first** is recommended for a first installation. It deletes all data on the device.
 
 Some devices have to be put in download (boot) mode manually before they can be flashed. This usually means holding the BOOT button (on some devices the trackball or another button) while pressing and releasing RESET. Check your device's documentation.
 

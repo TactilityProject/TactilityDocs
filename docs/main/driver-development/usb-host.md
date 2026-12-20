@@ -209,7 +209,7 @@ static struct Module module = {
 
 ## Classes
 
-The devicetree node of the USB host (`espressif,esp32-usbhost`) has a boolean property per class that the system handles: `hid`, `midi`, `msc` and `audio`. They are `true` by default. `usb_host_set_class_enabled()` (`tactility/drivers/usb_host.h`) turns a class on or off while the host runs, and returns when the drivers were stopped or bound.
+The devicetree node of the USB host (`espressif,esp32-usbhost`) has a boolean property per class that the system handles: `hid`, `midi`, `msc` and `audio`. They are `true` by default. `usb_host_set_class_enabled()` (`tactility/drivers/usb_host.h`) turns a class on or off while the host runs, and returns when the drivers were stopped or bound. `usb_host_is_class_supported()` tells whether the host can handle a class at all, and `usb_host_is_class_enabled()` whether it is on.
 
 While HID or MIDI is off, no driver can claim an interface of that class, also not the driver of a module.
 
@@ -225,6 +225,8 @@ On ESP32:
 ## Transports
 
 A transport is the driver of a USB host. It sets the `name` and the `config` (a `UsbHostDeviceConfig` with the info, the configuration descriptor and a `UsbHostTransportApi`) of a device, and calls `usb_host_device_add_start()` from a task that may start drivers, not from the task that handles the events of the USB stack. It passes the data of the endpoints that drivers listen to with `usb_host_device_receive()`, and removes the device with `usb_host_device_stop_remove()`, after it stopped passing data. It calls that function too when `usb_host_device_add_start()` failed, until it succeeds: a task may hold a reference to the device.
+
+`usb_host_device_is_interface_bound()` tells whether a driver uses an interface: the driver of the device, or the driver of the function with that interface. The ESP32 USB host uses it, so its own mass storage and audio handling skips the interfaces that a driver uses.
 
 To bind drivers that are added later, a transport calls `usb_host_device_rescan()` for its devices when `driver_get_add_count()` (`tactility/driver.h`) changed. When that returns `true`, a driver for the product was added: the transport removes the device and adds it again.
 

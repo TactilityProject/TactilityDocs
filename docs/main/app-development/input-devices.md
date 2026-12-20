@@ -1,6 +1,6 @@
 # App Development - Input Devices
 
-Most apps get their input through LVGL (see [Input and Focus](input.md)). Apps that take over the whole screen, like games and demos, can also read the input devices directly through their drivers: a touchscreen, a keyboard or a trackball.
+Most apps get their input through LVGL (see [Input and Focus](input.md)). Apps that take over the whole screen, like games and demos, can also read the input devices directly through their drivers: a touchscreen, a keyboard, a trackball, a mouse or a button.
 
 ## Finding devices
 
@@ -8,18 +8,22 @@ Input devices are [devices](../kernel-concepts/device.md) of a specific type (`<
 
 | Type | Header | Hardware |
 |---|---|---|
-| `POINTER_TYPE` | `<tactility/drivers/pointer.h>` | Touchscreens |
-| `KEYBOARD_TYPE` | `<tactility/drivers/keyboard.h>` | Keyboards, button matrices, encoder wheels, GPIO buttons |
+| `TOUCH_TYPE` | `<tactility/drivers/touch.h>` | Touchscreens |
+| `KEYBOARD_TYPE` | `<tactility/drivers/keyboard.h>` | Keyboards, button matrices, encoder wheels, rotary buttons |
 | `TRACKBALL_TYPE` | `<tactility/drivers/trackball.h>` | Trackballs |
+| `MOUSE_TYPE` | `<tactility/drivers/mouse.h>` | Mice, e.g. over USB or Bluetooth |
+| `BUTTON_TYPE` | `<tactility/drivers/button.h>` | Single buttons on GPIO pins |
+
+`POINTER_TYPE` and the `pointer_*()` functions of `<tactility/drivers/pointer.h>` are deprecated. Use `TOUCH_TYPE` and the `touch_*()` functions.
 
 Find the first started device of a type with `device_get_first_active_by_type()`. It takes a reference, so the device can't be stopped while you use it. Release it with `device_put()` when you're done:
 
 ```c
 #include <tactility/device.h>
-#include <tactility/drivers/pointer.h>
+#include <tactility/drivers/touch.h>
 
 struct Device* touch = NULL;
-if (device_get_first_active_by_type(&POINTER_TYPE, &touch) == ERROR_NONE) {
+if (device_get_first_active_by_type(&TOUCH_TYPE, &touch) == ERROR_NONE) {
     // ... use the touchscreen
     device_put(touch);
 }
@@ -48,14 +52,14 @@ While LVGL is stopped, your app owns the screen: draw it yourself through the di
 
 ## Touchscreen
 
-A pointer device reports the touched points in two steps: `pointer_read_data()` reads the latest data from the controller, and `pointer_get_touched_points()` returns it:
+A touch device reports the touched points in two steps: `touch_read_data()` reads the latest data from the controller, and `touch_get_touched_points()` returns it:
 
 ```c
 uint16_t x[2];
 uint16_t y[2];
 uint8_t count = 0;
-pointer_read_data(touch, 0);
-if (pointer_get_touched_points(touch, x, y, NULL, &count, 2)) {
+touch_read_data(touch, 0);
+if (touch_get_touched_points(touch, x, y, NULL, &count, 2)) {
     // count points are touched, at (x[i], y[i])
 }
 ```
@@ -84,7 +88,7 @@ while (keyboard_read_key(keyboard, &data) == ERROR_NONE && data.key != 0) {
 
 - `key` is a Unicode codepoint: `'a'`, `'A'` or `' '` for characters, and `CODEPOINT_*` values for other keys (e.g. `CODEPOINT_ARROW_UP`, `CODEPOINT_ENTER`, `CODEPOINT_ESCAPE`).
 - `pressed` is `true` for a press, and `false` for the release. Track presses and releases to know which keys are held down, e.g. for movement in a game.
-- `ctrl` and `alt` report the modifier keys, when the keyboard supports them.
+- `modifiers` holds the modifier keys that were held, as `KEYBOARD_MODIFIER_CTRL`, `KEYBOARD_MODIFIER_ALT` and `KEYBOARD_MODIFIER_SHIFT` bits, when the keyboard supports them. `key` already holds the shifted character. The `ctrl` and `alt` fields are deprecated.
 
 Encoder wheels and devices with a few buttons are keyboards too. They send `CODEPOINT_FOCUS_NEXT` and `CODEPOINT_FOCUS_PREVIOUS` for their rotation or their next/previous buttons, and `CODEPOINT_ENTER` for their select button. Map them in your app as well, so it also works on those devices.
 
@@ -104,6 +108,47 @@ trackball_get_button_pressed(trackball, &pressed);
 ```
 
 Each read resets the movement, so read it once per frame and use the sum.
+
+## Mouse
+
+A mouse reports its movement and wheel since the last read, like a trackball, and has one or more buttons:
+
+```c
+#include <tactility/drivers/mouse.h>
+
+int32_t dx = 0;
+int32_t dy = 0;
+mouse_read_delta(mouse, &dx, &dy);
+
+int32_t wheel = 0;
+if (mouse_read_wheel(mouse, &wheel) == ERROR_NOT_SUPPORTED) {
+    // The mouse has no wheel
+}
+
+for (uint8_t i = 0; i < mouse_get_button_count(mouse); i++) {
+    bool pressed = false;
+    mouse_get_button_pressed(mouse, i, &pressed);
+}
+```
+
+## Button
+
+A button device sends events with a key code from `<tactility/drivers/input_codes.h>` (e.g. `BUTTON_KEY_ENTER` or `BUTTON_KEY_POWER`) and a press or release value. `button_is_pressed()` reads its current state. To get its events, subscribe to it:
+
+```c
+#include <tactility/drivers/button.h>
+
+struct ButtonEventSubscription subscription = {0};
+if (button_subscribe(button, &subscription) == ERROR_NONE) {
+    struct ButtonEvent event;
+    while (button_poll(button, &subscription, &event) == ERROR_NONE) {
+        if (event.code == BUTTON_KEY_ENTER && event.value == BUTTON_VALUE_PRESSED) {
+            // ...
+        }
+    }
+    button_unsubscribe(button, &subscription);
+}
+```
 
 ## Tips
 

@@ -1,6 +1,6 @@
 # App Development - Insets
 
-Some devices have a display that isn't a plain rectangle: it has rounded corners (e.g. Waveshare ESP32-S3-Touch-LCD-1.47) or it's circular (e.g. Waveshare ESP32-S3-Touch-LCD-1.28). Content near the edges of such a display is cut off. Insets are the margins that keep content inside the visible area.
+Some devices have a display that isn't a plain rectangle: it has rounded corners (e.g. the Waveshare S3 Touch AMOLED 2.06" and the Espressif ESP-Mosaico) or it's circular. Content near the edges of such a display is cut off. Insets are the margins that keep content inside the visible area.
 
 ## What Tactility does for you
 
@@ -10,7 +10,13 @@ Use the API below when your content isn't in the app area, like full screen apps
 
 ## LVGL API
 
-The functions are in `lvgl-module`'s `<lvgl/insets.h>`. They must be called with the LVGL lock held, e.g. from an app's `create_widgets` callback.
+The functions are in `lvgl-module`'s `<lvgl/insets.h>`. Add the module to `main/CMakeLists.txt`:
+
+```cmake
+tactility_component_register(SRCS ${SOURCE_FILES} REQUIRES lvgl-module)
+```
+
+They must be called with the LVGL lock held, e.g. from an app's `create_widgets` callback.
 
 ### Display shape
 
@@ -51,13 +57,13 @@ void lvgl_obj_add_edge_padding(lv_obj_t* obj);
 
 Moves an object's content inward where it overlaps the curved edge of the display: the extra horizontal padding is added on top of the object's own padding. It's updated when the object's size changes (e.g. after a layout change or a display rotation). On rectangular displays, it does nothing.
 
-Set the object's own padding before calling it. The toolbar uses it, and so does the Launcher's bottom row:
+Set the object's own padding before calling it. The toolbar uses it, and so does the page bar of the window manager:
 
 ```c
-lv_obj_t* bottom_bar = lv_obj_create(parent);
-lv_obj_set_width(bottom_bar, LV_PCT(100));
-lv_obj_set_style_pad_all(bottom_bar, 0, LV_STATE_DEFAULT);
-lvgl_obj_add_edge_padding(bottom_bar);
+lv_obj_t* bar = lv_obj_create(parent);
+lv_obj_set_size(bar, LV_PCT(100), LV_SIZE_CONTENT);
+lv_obj_set_style_pad_all(bar, 0, LV_STATE_DEFAULT);
+lvgl_obj_add_edge_padding(bar);
 ```
 
 ## Full-screen content

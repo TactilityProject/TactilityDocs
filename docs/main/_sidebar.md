@@ -58,11 +58,11 @@
   - [HID](driver-development/hid.md)
   - [IO Expander](driver-development/io-expander.md)
   - [Keyboard](driver-development/keyboard.md)
-  - [Pointer](driver-development/pointer.md)
   - [Radio](driver-development/radio.md)
+  - [SPI Controller](driver-development/spi-controller.md)
+  - [Touch](driver-development/touch.md)
   - [USB Host Devices](driver-development/usb-host.md)
   - [Wi-Fi](driver-development/wifi.md)
-  - [SPI Controller](driver-development/spi-controller.md)
 - OS Development
   - [Project Structure](os-development/project-structure.md)
   - [Building Tactility](os-development/building-tactility.md)

@@ -8,8 +8,8 @@ Each module has a `module.<index>.binary` property in `manifest.properties`, num
 
 ```properties
 manifest.version=0.3
-target.sdk=0.8.0
-target.platforms=esp32,esp32s3,esp32c6,esp32p4
+target.sdk=0.9.0
+target.platforms=esp32,esp32s3,esp32p4,esp32s31
 id=example.server
 version.name=0.1.0
 version.code=1
@@ -117,6 +117,8 @@ static void release(struct Module* module) {
 
 The visitor runs with a lock held. Don't call `app_install()`, `app_uninstall()` or other loader functions from inside it. Copy what you need and use it after the call returns. The module pointer is only valid during the call, because an uninstall unloads the module's binary.
 
+`app_module_for_each_failure()` calls a function for every installed package whose modules couldn't be loaded or started. It passes the package id, the `module.<index>.binary` name of the module that failed and the error. Loading stops at the first module that fails, so there is one failure per package. The same rules apply to its visitor.
+
 To start or stop a listed module, pass the package id and the module's name to `app_module_set_started()`. It looks the module up and starts or stops it with the loader locked, so an uninstall can't unload the module meanwhile. It returns `ERROR_NOT_FOUND` when the package was uninstalled in the meantime.
 
 The Kernel settings app (Settings → Kernel) lists these modules. A button starts or stops each one, and a failed start or stop shows in the status under its name.
@@ -131,4 +133,4 @@ An external module can only use the symbols the firmware exports (see [Symbols](
 
 To find what is missing, list the undefined symbols of the built `.elf` and compare them with the symbol tables, or load the module on a device and read the log (see [Symbols](symbols.md#testing)).
 
-On a device with PSRAM, the code and data of a module are loaded into PSRAM. A task that a module creates still gets its stack from internal RAM, so keep the stack sizes small.
+On a device with PSRAM, the code and data of a module are loaded into PSRAM. A task that a module creates gets its stack from internal RAM by default, so keep the stack sizes small. A `Thread` (`<tactility/concurrent/thread.h>`) can have its stack in PSRAM with `thread_set_stack_external(thread, true)` before it starts, but then it must not access flash, e.g. write to the internal filesystem or NVS.

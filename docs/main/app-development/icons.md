@@ -16,7 +16,8 @@ Implement both. Apps without a UI (headless apps, `app.<index>.headless=true`) d
 Icons are rasterized by the launcher with a small SVG renderer. Stick to the basics.
 
 Size:
-- Both icons: `width="96" height="96" viewBox="0 0 96 96"`.
+- Colour icon: `width="96" height="96" viewBox="0 0 96 96"`.
+- Mono icon: `width="24" height="24" viewBox="0 0 96 96"`. It's drawn on the same 96 unit canvas, and shown at 24 pixels.
 - The icon is scaled to fit a square, with the aspect ratio kept, so draw on a square canvas.
 - Keep the file small so they can be read and cached efficiently when the device is started.
 
@@ -54,7 +55,7 @@ The launcher paints this icon in the theme's icon colour. Only the shape and its
 
 ## Examples
 
-The same clock icon, drawn well and badly. The icons sit on a light card so the black mono icons are visible.
+Each example shows an icon drawn well and badly. The icons sit on a light card so the black mono icons are visible.
 
 ### Contrast
 
@@ -100,6 +101,10 @@ The left strokes are 3-4 units wide, so they stay visible when the icon is small
 </div>
 
 The launcher paints the mono icon in the theme's icon colour and keeps its transparency. The left icon is only a shape, so it takes on the theme colour. The right icon has a background tile, which turns into a solid block that hides the glyph.
+
+## Icon Studio
+
+`tt icon-studio` makes both files from one glyph. Paste an SVG from [Material Symbols](https://fonts.google.com/icons) or open an existing icon, or pick a glyph in its searchable Material Icons browser. It crops and centres the glyph, sets the colours and glyph size, shows previews at 96 and 24 pixels, and writes `icon.svg` and `icon_mono.svg` into your app folder. The window needs Flet (`pip install "flet[desktop]"`) and the previews need Pillow (`pip install pillow`). The icon browser needs fontTools (`pip install fonttools`).
 
 ## Checking your icon
 

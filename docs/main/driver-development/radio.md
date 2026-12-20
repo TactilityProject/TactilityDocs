@@ -7,6 +7,7 @@ Read the [Kernel Concepts](../kernel-concepts/driver.md) first for how [drivers]
 Existing drivers to use as a reference:
 - `Drivers/sx126x-module`: SX1262 (LoRa, FSK, LR-FHSS transmit only), built on RadioLib
 - `Drivers/cc1101-module`: CC1101 (FSK, 4-FSK, OOK), built on RadioLib
+- `Drivers/lr11x0-module`: LR1110 (LoRa, FSK)
 - `Platforms/platform-esp32/source/drivers/espnow/`: ESP-NOW (`RADIO_MODULATION_ESPNOW`), added by the `platform-esp32` module on devices with Wi-Fi
 - `Drivers/mock-drivers-module` (`mock,radio`): an in-process radio for the simulator and tests. It supports every modulation, including LoRa
 
@@ -24,8 +25,13 @@ A radio driver is a `Driver` with `device_type = &RADIO_TYPE` and an `api` that 
 | `transmit(device, data, length, id)` | Queue a packet. The data is copied |
 | `get_rssi(device, rssi)` | Optional: the instantaneous RSSI (the noise floor when idle) |
 | `is_receiving(device, receiving)` | Optional: whether a preamble or sync word is being received right now |
+| `set_antenna(device, antenna)` / `get_antenna` | Optional: select an antenna by its zero-based index, while the radio is off |
 
-Leave the optional functions `NULL` when the hardware can't support them. The kernel wrappers (`radio_get_rssi()`, `radio_is_receiving()`) then return `ERROR_NOT_SUPPORTED`.
+Leave the optional functions `NULL` when the hardware can't support them. The kernel wrappers (`radio_get_rssi()`, `radio_is_receiving()`, `radio_set_antenna()`, `radio_get_antenna()`) then return `ERROR_NOT_SUPPORTED`.
+
+## Antennas
+
+Boards with more than one antenna select one with an antenna switch: a device of type `ANTENNA_SWITCH_TYPE` (`tactility/drivers/antenna_switch.h`). The `tactility,gpio-antenna-switch` binding encodes the antenna index in binary on its `gpios`, least significant bit first, and starts with `default-antenna`. A radio driver that supports it takes the switch as a devicetree property (`antenna-switch` in the SX1262 binding) and passes `set_antenna()` and `get_antenna()` on to `antenna_switch_set_antenna()` and `antenna_switch_get_antenna()`. `set_antenna()` returns `ERROR_INVALID_STATE` while the radio is on or turning on, `ERROR_NOT_SUPPORTED` without a switch and `ERROR_OUT_OF_RANGE` for an invalid index.
 
 ## State
 

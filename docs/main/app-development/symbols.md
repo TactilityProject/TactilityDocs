@@ -34,8 +34,11 @@ Modules usually keep their table in `source/symbols.c` (e.g. `Modules/lvgl-modul
 ## Where symbols live
 
 - **C library:** `Modules/c-symbols-module` exports the C standard library functions that apps can use: memory, strings, `stdio`, math, time, etc.
+- **POSIX:** `Modules/posix-symbols-module` exports POSIX functions such as `open()`, `close()`, `stat()`, `mkdir()`, `opendir()`, `chdir()`, `getcwd()` and `usleep()`. `Modules/pthread-module` exports the pthread functions.
+- **C++ runtime:** `Modules/cpp-symbols-module` exports what C++ code needs at runtime but doesn't call directly, such as `operator new` and `delete`, guard variables and libstdc++ internals.
+- **FreeRTOS:** `Modules/freertos-module` exports the FreeRTOS functions.
 - **Kernel:** `TactilityKernel/source/symbols.c` exports the kernel API: devices, drivers, GPIO, I2C, displays, threads, timers, logging, etc.
-- **Modules:** every module in `Modules/` exports its own API, e.g. `lvgl-module` (LVGL and Tactility's widgets), `app-module`, `http-module`, `localisation-module` (see [Localisation](localisation.md)) and `wifi-module`.
+- **Modules:** most modules in `Modules/` export their own API, e.g. `lvgl-module` (LVGL and Tactility's widgets), `app-module`, `http-module` and `localisation-module` (see [Localisation](localisation.md)). The Wi-Fi functions of `<tactility/drivers/wifi.h>` are exported by the kernel.
 - **Platforms:** `Platforms/` contains the platform modules (e.g. ESP32 or POSIX).
 - **Drivers:** driver modules in `Drivers/` can export functions for their own device types.
 
@@ -47,7 +50,9 @@ Modules usually keep their table in `source/symbols.c` (e.g. `Modules/lvgl-modul
 
 A function from the C standard library only needs step 1 (in `c-symbols-module`) and step 3. Apps can already use it, because its header is part of the toolchain.
 
-For anything else, apps also need a new TactilitySDK with the module's headers (see below). The SDK includes the modules that are listed in `Buildscripts/release-sdk-modules.txt`, so a new module that apps use must be added there.
+For anything else, apps also need a new TactilitySDK with the module's headers (see below). The SDK includes the modules that are listed in `Buildscripts/release-sdk-modules.txt`, so a new module that apps use must be added there. When the public headers of a module include the headers of another module, add that module to `MODULE_SDK_REQUIRES` in `Buildscripts/release-sdk-shared.py`, so apps get it too.
+
+Apps get only the kernel, FreeRTOS and `app-module` by default. An app lists every other module that it uses in the `REQUIRES` of `tactility_component_register()` in `main/CMakeLists.txt`, e.g. `REQUIRES lvgl-module http-module`.
 
 ## Building TactilitySDK locally
 
@@ -55,13 +60,11 @@ When you export new symbols, you'll need to build your own SDK locally to build 
 
 1. Open a terminal and navigate to the Tactility project root folder.
 2. Build the firmware for the relevant target (e.g. ESP32-S3) with `idf.py build`.
-3. Run `python Buildscripts/release-current.py`. It creates the SDK in `release/sdk/<version>/platform-<target>/TactilitySDK`, and the [tt](tt.md) tools in `release/sdk/<version>/tools`, where `<version>` comes from `version.txt`.
-   - With an activated ESP-IDF environment, it builds the SDK for the target in `sdkconfig`.
-   - Without one, it builds the SDK for the simulator (`posix-<architecture>`).
-4. Set the environment variable `TACTILITY_SDK_PATH` to the `release` folder, for example: `export TACTILITY_SDK_PATH=/path/to/Tactility/release`
-5. In the app's folder, run `./tt app build --architecture esp32s3` (change `esp32s3` to the relevant hardware target where applicable). The app's `target.sdk` in `manifest.properties` must match the SDK's version.
+3. Run `python Buildscripts/release-current.py`. It creates the SDK in `release/sdk/<version>/platform-<target>/TactilitySDK`, and the [tt](tt.md) tools in `release/sdk/<version>/tools`. `<version>` is the version in `version.txt` with `-dev` appended, e.g. `0.9.0-dev`, unless CI wrote `build-version.txt`.
+   - With an activated ESP-IDF environment, it builds the SDK for the target in `sdkconfig`, e.g. `platform-esp32s3`.
+   - Without one, it builds the SDK for the simulator: `platform-linux-<architecture>` or `platform-macos-<architecture>`.
 
-While `TACTILITY_SDK_PATH` is set, `tt` uses this SDK for every command. Unset it to use the downloaded SDKs again.
+To build an app against it, see [Using a local SDK](tt.md#using-a-local-sdk).
 
 ## Testing
 

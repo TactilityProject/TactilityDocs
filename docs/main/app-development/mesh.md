@@ -6,7 +6,7 @@ See [Mesh Networking](../user-guide/mesh.md) for what the user sets up, and whic
 
 ## Availability
 
-The mesh API only exists in firmware for devices with mesh support. Check `MESH_API_VERSION` when your app depends on newer functions. Version 2 added contacts, conversations, channel removal, contact URIs, the node name and radio selection. The preset functions take the id of a backend, and radio settings, network settings and `mesh_get_preset_region()` were added after that. Rebuild apps that use them.
+The mesh API only exists in firmware for devices with mesh support. `mesh_is_available()` tells whether a started radio can be used for mesh networking. `MESH_API_VERSION` is 2. It doesn't tell all newer functions apart, so build your app against the SDK of the firmware that it runs on.
 
 Check the state before you send:
 
@@ -56,15 +56,17 @@ Each stored message has a `MeshDeliveryState`:
 | `MESH_DELIVERY_DELIVERED` | Acknowledged by the recipient (direct messages) |
 | `MESH_DELIVERY_FAILED` | Not delivered, e.g. no acknowledgement in time |
 | `MESH_DELIVERY_CANCELLED` | Cancelled with `mesh_cancel()` |
+| `MESH_DELIVERY_RETRYING` | Sent again. The event's `retry_attempt` and `retry_max` say which retry it is |
+| `MESH_DELIVERY_REPEATED` | A channel message that was heard being repeated. The event's `repeat_count` says how often |
 
-Channel messages are never acknowledged, so they stay `SENT`.
+Channel messages are never acknowledged. They stay `SENT`, or become `REPEATED` when a repeater is heard sending them on.
 
 ## Reading messages
 
 Messages are stored durably, so your app can show the history when it starts:
 
 ```c
-MeshMessage messages[20];
+struct MeshMessage messages[20];
 size_t count = 0;
 // Newest first. Pass the seq of the oldest message you have to page further back.
 if (mesh_history_get(0, messages, 20, &count) == ERROR_NONE) {
@@ -87,14 +89,14 @@ Reading the history waits for the mesh service. Call it from your app's task, no
 Events use the same subscribe and poll pattern as the rest of Tactility: subscribe with your app's event group, wait on it, then drain the queue.
 
 ```c
-TaskEventGroup event_group;
+struct TaskEventGroup event_group;
 task_event_group_construct(&event_group);
-MeshEventSubscription mesh_events = {};
+struct MeshEventSubscription mesh_events = { 0 };
 mesh_event_subscribe(&mesh_events, &event_group);
 
 while (running) {
     task_event_group_wait_any(&event_group, NULL, portMAX_DELAY);
-    MeshEvent event;
+    struct MeshEvent event;
     while (mesh_event_poll(&mesh_events, &event) == ERROR_NONE) {
         switch (event.type) {
             case MESH_EVENT_MESSAGE:  // event.seq: read it with mesh_message_get()
@@ -105,6 +107,7 @@ while (running) {
             case MESH_EVENT_CONTACT:  // a contact was added or removed
             case MESH_EVENT_CHANNEL:  // a channel was added, replaced or removed
             case MESH_EVENT_UNREAD:   // the unread count of a conversation was reset
+            case MESH_EVENT_TELEMETRY: // event.frame.from reported its telemetry
                 break;
         }
     }
@@ -143,7 +146,7 @@ mesh_mark_read(&peer, 0);                         // a direct conversation
 Contacts are saved per backend and persisted. A node that sends a direct message is added automatically.
 
 ```c
-MeshContact contacts[16];
+struct MeshContact contacts[16];
 size_t count = 0;
 mesh_get_contacts(contacts, 16, &count);
 
@@ -163,7 +166,7 @@ When `mesh_supports(MESH_FEATURE_CONTACT_PATHS)` is true (MeshCore), messages to
 const uint8_t hops[] = { 0xa1, 0xb2, 0xc3 }; // one byte per repeater hash
 mesh_set_contact_path(&contact_address, hops, 3, 1);
 
-MeshContactPath path;
+struct MeshContactPath path;
 if (mesh_get_contact_path(&contact_address, &path) == ERROR_NONE) {
     // path.hops, .hop_count, .hash_size, and .manual: set by the user instead of learned
 }
@@ -209,7 +212,7 @@ mesh_get_preset("meshcore", name, sizeof(name));  // The selected preset
 - `ERROR_NOT_FOUND` when the backend has no such preset
 - `ERROR_NOT_SUPPORTED` when the region of the radio doesn't allow the preset, e.g. a bandwidth that is wider than its band. Nothing changes then
 
-A preset can need another region, e.g. the MeshCore preset "Netherlands" needs EU 868. `mesh_get_preset_region(backend, name, &region)` returns the region that the preset needs, or the current region when it fits already. Set the region first (`radio_settings_save_region()` or `settings::radio::saveRegion()`), and only then the preset, and stop when saving the region fails. `ERROR_NOT_SUPPORTED` means that no region allows the preset.
+A preset can need another region, e.g. the MeshCore preset "Netherlands" needs EU 868. `mesh_get_preset_region(backend, name, &region)` returns the region that the preset needs, or the current region when it fits already. Set the region first with `radio_settings_save_region()` (`<tactility/radio_settings.h>`), and only then the preset, and stop when saving the region fails. `ERROR_NOT_SUPPORTED` means that no region allows the preset.
 
 **Radio settings**
 
@@ -234,6 +237,35 @@ Settings are persisted before they are used, so a setter that fails to save leav
 - `MESH_EVENT_CHANNEL` is posted when `mesh_set_channel()` or `mesh_remove_channel()` succeeds, from any app. Reload your channel list on it.
 - `mesh_remove_channel(index)` leaves a channel. The stored messages remain. A backend can refuse to remove a channel it can't do without: Meshtastic's primary channel (0) returns `ERROR_INVALID_ARGUMENT`. MeshCore's "Public" channel can be removed. Add it again with `mesh_set_channel()`, the name `Public` and `key_length` 0.
 - `mesh_set_channel()` adds or replaces a channel. How the name and key combine depends on the protocol. For a MeshCore hashtag channel, pass a name like `#test` with `key_length` 0: the key is derived from the name. For a private channel, pass a 16 byte key.
+
+## Telemetry
+
+When `mesh_supports(MESH_FEATURE_TELEMETRY)` is true, nodes can ask each other for their location, battery and sensor values.
+
+```c
+mesh_request_telemetry(&node_address); // the answer comes as MESH_EVENT_TELEMETRY
+
+struct MeshTelemetry telemetry;
+if (mesh_get_telemetry(&node_address, &telemetry) == ERROR_NONE) {
+    if (telemetry.fields & MESH_TELEMETRY_BATTERY_LEVEL) {
+        // telemetry.battery_level is valid
+    }
+}
+```
+
+- Only the values in `fields` (`MESH_TELEMETRY_LOCATION`, `_ALTITUDE`, `_BATTERY_VOLTAGE`, `_BATTERY_LEVEL`, `_TEMPERATURE`, `_HUMIDITY`, `_PRESSURE`) are valid. The latitude and longitude are degrees times 10^7, the temperature and humidity are times 10.
+- `mesh_get_telemetry()` returns what a node reported since the service started, or `ERROR_NOT_FOUND`.
+- A node only answers when it shares its telemetry with this node. This node shares nothing by default. `mesh_set_telemetry_sharing_enabled()` allows sharing at all, and `mesh_set_contact_telemetry_sharing(contact, permissions)` picks what a contact gets: `MESH_TELEMETRY_PERMISSION_BASE` (battery and sensors) and `MESH_TELEMETRY_PERMISSION_LOCATION`. Both choices are persisted.
+
+## Other functions
+
+| Function | Description |
+|---|---|
+| `mesh_supports(features)` | Whether the selected backend supports all of the `MESH_FEATURE_*` flags: `NAMED_CHANNELS`, `KEYED_CHANNELS`, `ADVERTS`, `CONTACT_PATHS`, `TELEMETRY` |
+| `mesh_get_backend_count()` / `mesh_get_backend_id(index, ...)` | List the backends of the firmware |
+| `mesh_get_radio_kind(index, &kind)` | `MESH_RADIO_LORA` or `MESH_RADIO_ESPNOW` |
+| `mesh_get_channel_uri(index, uri, size)` | A URI that other mesh apps open or scan to add the channel. `ERROR_NOT_SUPPORTED` when the backend can't share channels |
+| `mesh_send_advert(route)` | Announce this node now: `MESH_ADVERT_ZERO_HOP` (direct neighbours) or `MESH_ADVERT_FLOOD` (the whole network). Needs `MESH_FEATURE_ADVERTS` |
 
 ## Raw frames
 

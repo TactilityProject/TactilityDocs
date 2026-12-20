@@ -2,6 +2,12 @@
 
 Apps and services can post notifications with `<notification/notification.h>`. The user sees them in the [system menu](../user-guide/notifications.md). The module has no UI of its own: it keeps the most recent notifications and tells subscribers about changes.
 
+The notification module is part of the SDK, but apps don't use it by default. Add it to `main/CMakeLists.txt`:
+
+```cmake
+tactility_component_register(SRCS ${SOURCE_FILES} REQUIRES notification-module)
+```
+
 ## Sending
 
 A notification is built in a context, like an app is started with an `AppStartContext`, and then sent:
@@ -110,7 +116,7 @@ notification_subscribe(&subscription, &group);
 // Wait for the group's bit, then:
 struct NotificationEvent event;
 while (notification_poll(&subscription, &event) == ERROR_NONE) {
-    // event.type is NOTIFICATION_EVENT_POSTED, _DISMISSED, _CLEARED or _UPDATED
+    // event.type is NOTIFICATION_EVENT_POSTED, _DISMISSED, _CLEARED, _UPDATED or _EVICTED
     // event.id is the notification, 0 for _CLEARED
 }
 
@@ -119,7 +125,7 @@ notification_unsubscribe(&subscription);
 
 - Events have an `order` that increases with every event, and `notification_get_event_order()` gives the order of the latest one. Comparing them tells what happened before what, which timestamps can't when they are equal.
 - Events carry only the id. Read the content with `notification_get()`, which can return `ERROR_NOT_FOUND` when it is gone already.
-- A notification that is removed because the history is full emits `NOTIFICATION_EVENT_DISMISSED`.
+- A notification that is removed to make room for a new one emits `NOTIFICATION_EVENT_EVICTED`.
 - The queue holds `NOTIFICATION_EVENT_QUEUE_CAPACITY` events. When it is full the newest events are dropped. A subscriber that suspects it missed some rebuilds from `notification_get_all()`.
 
 ## Senders

@@ -9,7 +9,7 @@ The `/data` partition is only used on devices that don't keep their data on an S
 During the boot process, the system tries to load `/{user_data}/settings/boot.properties`. `{user_data}` resolves to the device's storage path (e.g. the SD card or internal storage), set by its `storage.path` property (see [Device Properties](../device-development/device-properties.md)). When the file is missing, or doesn't override a property, the system defaults are used.
 
 Properties:
-- `launcherAppId`: The application identifier for the launcher app. This parameter is required. The default is "Launcher".
+- `launcherAppId`: The application identifier for the launcher app. This parameter is optional. The default is `tactility.launcher`, which is also used when the app doesn't exist and in [safe mode](safe-mode.md).
 - `autoStartAppId`: An optional application to start after the launcher is started. This parameter is optional. There is no default value.
 
 ### Boot logo
@@ -29,9 +29,9 @@ General system settings are stored in `system.properties` which is loaded from `
 Location: `/{user_data}/settings/system.properties`
 
 Properties:
-- `language`: The locale that determines the language. The default is "en-US". Supported languages: en-US, en-GB, nl-NL, fr-FR, es-ES, de-DE, zh-CN, zh-TW, ja-JP and ko-KR. It can be changed in **Settings → Language** (see [Languages](#languages)).
+- `language`: The locale that determines the language. The default is "en-US". Supported languages: en-US, en-GB, nl-NL, fr-FR, es-ES, de-DE, pl-PL, pt-BR, zh-CN, zh-TW, ja-JP and ko-KR. It can be changed in **Settings → Language** (see [Languages](#languages)).
 - `timeFormat24h`: Determines the format of the time in the top bar. Supported values: "true" or "false". The default value is "true".
-- `dateFormat`: Determines how dates are displayed (e.g. "MM/DD/YYYY" or "DD/MM/YYYY").
+- `dateFormat`: Determines how dates are displayed (e.g. "MM/DD/YYYY" or "DD/MM/YYYY"). The default is "MM/DD/YYYY".
 
 ## Setup
 
@@ -43,6 +43,7 @@ The time zone is set in the Setup app or in **Settings → Time & Date**. It's s
 - `tz_name`: the name of the time zone, e.g. `Europe/Amsterdam`.
 - `tz_code`: its rules as a POSIX `TZ` string, e.g. `CET-1CEST,M3.5.0,M10.5.0/3`.
 - `tz_version`: the version of the time zone database (tzdata) that the rules are from, e.g. `2026e`.
+- `gps_sync_boot`: `true` or `false`, whether the time is set from the GPS at boot.
 
 The firmware contains the time zone database. After an update with a newer version, the rules of the saved time zone are looked up again at boot, so changes like a country that stops changing its clocks are applied without picking the time zone again. A time zone that isn't in the database anymore is removed. Without a time zone, the time is UTC.
 
@@ -83,11 +84,13 @@ Modules that are part of the firmware aren't listed.
 
 ## Wi-Fi
 
-## Wi-Fi Access Point Provisioning
+On ESP32 devices, Wi-Fi roams by itself: when the signal of the access point gets weak, it looks for a stronger access point with the same network name and switches to it.
 
-Access point provisioning files can be placed in `/{user_data}/provisioning`. This location is only read once: on first boot (or whenever a matching properties file is found), each entry is imported into the Wi-Fi service's own settings, described below.
+### Access point provisioning
 
-For each access point that you want to configure, create a unique file in the root of the SD card with the name `[name].ap.properties` where `[name]` can be any text you like.
+Access point provisioning files can be placed in `/{user_data}/provisioning`. The folder is read at every boot (except in [safe mode](safe-mode.md)): each entry is imported into the Wi-Fi service's own settings, described below. A network that is saved already isn't imported again.
+
+For each access point that you want to configure, create a unique file in that folder with the name `[name].ap.properties` where `[name]` can be any text you like.
 
 The file content looks like this:
 
@@ -104,24 +107,28 @@ Properties:
 - `password`: The plain text password
 - `channel`: Optional Wi-Fi channel to connect on (defaults to automatic channel selection)
 - `autoConnect`: Whether Tactility should automatically connect to it when Wi-Fi is enabled (values "true" or "false")
-- `autoRemovePropertiesFile`: Whether to automatically delete the files from SD card once this configuration has been successfully applied. This is a security feature.
+- `autoRemovePropertiesFile`: Whether to automatically delete the file once this configuration has been successfully applied. This is a security feature.
 
-## Wi-Fi Settings
+### Wi-Fi settings
 
-General Wi-Fi service settings (not a specific access point) are found in `/{user_data}/service/wifi/settings.properties`
+General Wi-Fi service settings (not a specific access point) are found in `/{user_data}/service/tactility.wifi/settings.properties`
 
 Properties:
 
 - `enableOnBoot`: turn on Wi-Fi service at boot (values "true" or "false")
 
-## Wi-Fi Access Point Settings
+### Access point settings
 
-Once an access point has been provisioned (see above) or configured through the Wi-Fi app, its settings persist to `/{user_data}/service/wifi/[ssid].ap.properties`, using the same properties as the provisioning file format.
+Once an access point has been provisioned (see above) or configured through the Wi-Fi app, its settings persist to `/{user_data}/service/tactility.wifi/[ssid].ap.properties`. It has the properties `ssid`, `password`, `autoConnect` and `channel`, but the password is stored encrypted.
+
+## USB host
+
+The USB host setting is in `/{user_data}/settings/usbhost.properties`, see [USB Devices](usb-devices.md#turning-the-usb-host-on).
 
 ## Software updates
 
 The settings of the update service are in `/{user_data}/service/tactility.firmwareupdate/settings.properties`. Change them in the Software app (see [Software Updates](software-updates.md)).
 
 Properties:
-- `channel`: the update channel: `stable` (shown as Main), `unstable` (shown as Beta) or `develop`. Without it, the channel of the installed firmware is used.
+- `releaseChannel`: the update channel: `stable`, `beta`, `develop` or `snapshot`. Without it, the channel of the installed firmware is used. A `channel` property of firmware before 0.8.0 is moved to `releaseChannel` with the new channel name.
 - `lastCheck`: when the last check for updates happened, in seconds since 1970. It's only stored when the clock is synced.

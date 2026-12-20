@@ -4,7 +4,7 @@ The development server lets a computer on the same network control a Tactility d
 
 ## Turning it on
 
-Open **Settings -> Development** and turn on the switch in the toolbar. The server remembers this setting, so it starts again after a reboot.
+Open **Settings → Development** and turn on the switch in the toolbar. The server remembers this setting, so it starts again after a reboot.
 
 When the device is connected to Wi-Fi, the app shows where the server is reachable:
 

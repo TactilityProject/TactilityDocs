@@ -34,4 +34,6 @@ Devices without a keyboard or touchscreen can't show the boot menu, and always s
 
 In safe mode, long press the tile of the app that the boot menu named and select **Uninstall** (see [Navigation](navigation.md)). Then restart the device.
 
-The crash details, including the app that crashed, are also saved in `crash.txt` on the data partition or SD card.
+The crash details, including the app that crashed, are also saved in `/{user_data}/crash.txt` (see [Configuration](configuration.md)).
+
+After a crash, the device also starts without [boot scripts](shell-and-terminal.md#boot-scripts) and shows the Tactility logo instead of a custom [boot logo](configuration.md#boot-logo), even when you choose **Normal**.

@@ -13,10 +13,14 @@ A device with a USB host port can use the USB devices that you connect to it:
 
 On most devices the USB port is also used to connect the device to a computer, and it can only do one of the two at a time. The USB host is off on those devices until you turn it on. Devices with a separate port for USB devices, such as the M5Stack Tab5, have it on by default.
 
-When a USB device isn't recognised or doesn't get power, check this switch first.
+When a USB device isn't recognised or doesn't get power, check this switch first. When the USB host couldn't start, **Settings → USB** says "USB host failed to start. Reboot the device to enable it."
 
 The setting is in `/{user_data}/settings/usbhost.properties`:
 - `enabled`: `1` or `0`. Without this file, the default of the device is used.
+
+## USB drive mode
+
+**Settings → USB** also has **USB drive mode** on devices that support it. It restarts the device as a USB drive, so a computer can access its SD card or internal storage. On devices with both, there is a button for each: **USB drive mode (SD card)** and **USB drive mode (internal)**.
 
 ## USB hubs
 

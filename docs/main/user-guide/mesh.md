@@ -36,7 +36,7 @@ ESP-NOW is a Wi-Fi radio mode. For MeshCore, Tactility uses MeshCore's ESP-NOW s
 
 - It only reaches other ESP-NOW nodes in Wi-Fi range, not LoRa nodes.
 - Presets and regions don't apply to it.
-- It shares Wi-Fi with the Chat app's ESP-NOW. While you're connected to an access point, it uses that access point's channel.
+- It shares the Wi-Fi radio with other Wi-Fi users. While you're connected to an access point, it uses that access point's channel.
 - Frames over 250 bytes aren't sent.
 - Meshtastic doesn't support ESP-NOW.
 
@@ -157,7 +157,7 @@ Your node's identity (a MeshCore key pair, or a Meshtastic node number) is creat
 ## Limitations
 
 - Tactility is a chat node: it doesn't repeat messages for other nodes.
-- MeshCore: no direct routing (path learning), no repeater or room server requests and no multi-part messages.
+- MeshCore: no repeater or room server requests and no multi-part messages.
 - MeshCore: only the default region scope is supported, not scopes per channel.
 - Meshtastic: no positions or telemetry.
 

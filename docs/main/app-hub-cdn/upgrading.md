@@ -11,20 +11,13 @@ Tactility moved to [release channels](../release-channels.md) with version 0.8.0
 | Which SDK publishes | Any, the suffix was dropped | Only release and beta SDKs. Apps built against a `-dev` SDK are never published. |
 | SDK version | `target.sdk` in every manifest | `sdk.version` in `tactility.properties`, with the suffix of the branch (optional) |
 
-The catalog follows from the SDK the apps were built against:
-
-| SDK | Catalog |
-|---|---|
-| `0.8.0` | `apps/stable/0.8/` |
-| `0.8.0-beta.2` | `apps/beta/0.8/` |
-| `2.1.0` | `apps/stable/2/` |
-| `0.8.0-dev` | None |
+The catalog follows from the SDK the apps were built against, see [Catalogs](overview.md#catalogs) and [Release Channels](../release-channels.md#apps).
 
 All apps of one build must belong to the same catalog.
 
 Firmware before 0.8.0 keeps reading the old folders (`apps/0.8.0/`), which the publisher no longer updates. They stay online, so devices with older firmware keep their apps. Users of other repositories need nothing new: the firmware adds the catalog folder to the repository's address, as before.
 
-The publisher is used at `@main`, so these changes already apply to your project. Until you upgrade, a push to `main` builds the apps but no longer publishes them.
+A project that wasn't upgraded still builds on `main`, but doesn't publish.
 
 ## Choose a setup
 

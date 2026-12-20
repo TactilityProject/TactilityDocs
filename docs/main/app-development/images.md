@@ -108,9 +108,12 @@ A PNG is always decoded at full size, and needs more memory while it loads than 
 
 ## SVG
 
-`lvgl-module` rasterizes SVG images (`<lvgl/svg.h>`) into ARGB8888 draw buffers. Free them with `lv_draw_buf_destroy()`.
+`lvgl-module` rasterizes SVG images (`<lvgl/svg.h>`, `REQUIRES lvgl-module`) into ARGB8888 draw buffers. Free them with `lv_draw_buf_destroy()`. The functions that take a path read a file, so don't call them on the LVGL thread.
 
 - `lvgl_svg_rasterize_file_fit()` keeps the aspect ratio of the document and makes the image as large as fits in the given size. It returns an `error_t` (`ERROR_OUT_OF_MEMORY` when the image doesn't fit in memory, so you can try a smaller size) and fills a `LvglSvgFitResult` with the buffer, the size of the document and the scale.
 - `lvgl_svg_rasterize_file()` and `lvgl_svg_rasterize_data()` make a square image, with the document centred in it. They are made for icons.
+- `lvgl_svg_rasterize_variants()` and `lvgl_svg_rasterize_file_variants()` rasterize the colour or the mono variant of an icon, and use the other one when the preferred one can't be parsed. `out_is_mono` tells whether the mono variant was used, so you can tint it with the theme colour.
+- `lvgl_svg_rasterize_rgba()` returns plain RGBA pixels (free them with `free()`) and doesn't use LVGL. A callback picks the size of the image from the size of the document.
+- `lvgl_svg_round_corners()` rounds the corners of a draw buffer, and `lvgl_svg_desaturate()` turns it into shades of grey.
 
 The renderer supports the basics: paths, shapes, solid colours and gradients. Text is not rendered. See [Icons](icons.md#svg-format).

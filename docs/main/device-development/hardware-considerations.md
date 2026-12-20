@@ -2,9 +2,8 @@
 
 ## SOC
 
-ESP32, ESP32-S3 and ESP32-P4 are the most actively tested targets. The S3 will perform much better and is the preferred target.
-ESP32-C6 is also supported , but is less widely tested than the S3.
-Other Espressif SOCs might also compile, but aren't officially supported yet.
+The supported targets are the ESP32, ESP32-S3, ESP32-S31 and ESP32-P4. The ESP32-S3 and ESP32-P4 are the most actively tested. The ESP32-S3 performs much better than the ESP32 and is the preferred target.
+Other Espressif SOCs aren't supported: Tactility has no devicetree include for their MCU (see [Guide](guide.md#devicetree)).
 
 ## Memory
 
@@ -14,12 +13,11 @@ A device must have external memory (PSRAM/SPIRAM). Devices without it don't have
 
 A display is optional.
 
-As a guideline, a display should be at least roughly 240 pixels on its shortest axis, and about 1.8" on its long side. This is not a fixed requirement. It makes sure that the UI fits.
+The UI is made for displays from about 2" (170x320, or 384x168 on the shortest side) to tablets of 7" or larger (up to 1280x720), in portrait and landscape.
 
-If the resolution is higher (e.g. 480x240 or larger) then performance tends to degrade.
+Larger resolutions need more time to render. On SPI panels, the time to send the pixels also grows with the resolution.
 
-Avoid software manipulation of pixels. For example: the byte swapping option in the esp_lvgl_port library.
-This will likely degrade performance severely.
+Avoid software manipulation of pixels, as it costs time for every redraw. For example, a panel that takes its 16-bit pixels in big endian order (`DISPLAY_COLOR_FORMAT_RGB565_SWAPPED`) makes the LVGL bridge swap the bytes of every flushed area in software.
 
 Displays without their own frame memory (MIPI-DSI and parallel RGB panels) are refreshed from a frame buffer in PSRAM all the time. Writing to flash (installing an update, saving to NVS) turns the cache off for a moment, which makes such a display flicker. With enough PSRAM, run the firmware from PSRAM, so flash writes don't need to turn the cache off:
 

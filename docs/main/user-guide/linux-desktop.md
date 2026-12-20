@@ -115,7 +115,7 @@ Things to know:
 | | Behaviour |
 |---|---|
 | Wi-Fi | The Wi-Fi of NetworkManager: scan, connect, disconnect, radio on and off. NetworkManager keeps the saved networks, so the desktop and Tactility share them. Connecting with new credentials replaces the saved network once it connects. The access point (hotspot) isn't supported |
-| Bluetooth | The adapter of BlueZ: scan, pair, connect and disconnect, for keyboards, mice and other peripherals with a driver. Bluetooth Manager shows the passkey of devices that need one. A legacy PIN code is only shown in the log. Tactility can't act as a Bluetooth keyboard, serial port or MIDI device |
+| Bluetooth | The adapter of BlueZ: scan, pair, connect and disconnect, for keyboards, mice and other peripherals with a driver. The Bluetooth app shows the passkey of devices that need one. A legacy PIN code is only shown in the log. Tactility can't act as a Bluetooth keyboard, serial port or MIDI device |
 | Battery | The first battery of the computer in `/sys/class/power_supply`. Batteries of peripherals, such as a mouse, don't count. The charge level, voltage and charging state show in the status bar and Power app |
 | GPIO | The pins of the Raspberry Pi header (BCM numbers 0 to 27) on `/dev/gpiochip0`. They need no extra permissions for a user in the `gpio` group. Interrupts aren't supported |
 | Brightness | 100% by default. In a desktop window, lower values dim the window. Kiosk mode doesn't control the backlight |

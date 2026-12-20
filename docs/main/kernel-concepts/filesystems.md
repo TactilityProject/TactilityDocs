@@ -6,15 +6,22 @@ The kernel keeps a list of filesystems (`<tactility/filesystem/file_system.h>`):
 
 | Name | Path | Registered by |
 |---|---|---|
-| `system` | `/system` | The ESP32 platform: the read-only system partition |
-| `data` | `/data` | The `esp32_flash_fatfs` driver: the internal data partition |
+| `data` | `/data` | The `esp32_flash_fatfs` driver: the internal data partition. The name is the node's `partition-label` |
 | `sdcard` | `/sdcard` | SD card drivers (`esp32_sdspi`, `esp32_sdmmc`), when a card is mounted |
+| The node's `mount-name` | The node's mount path | The `spi_nand` driver: SPI NAND flash |
+| The mount path (`/usb...`) | `/usb...` | The USB host mass storage driver, when a USB drive is connected |
 
-On the simulator, the POSIX platform registers folders on your computer instead: `system` and `data` (the `Data/system` and `Data/data` folders of the repository), and `root` for your computer's `/`.
+On the simulator, the POSIX platform registers folders on your computer instead: `data` (the `Data/data` folder of the repository) and `root` for your computer's `/`.
 
-The `esp32_flash_fatfs` driver (`espressif,esp32-flash-fatfs`) mounts a wear-levelled FAT partition of the internal flash. Its devicetree node sets `partition-label` (the partition in the partition table) and `mount-path`. Other storage, like SPI NAND flash, is added the same way by its own driver.
+The system files (`Data/system/` in the repository) are no filesystem: they are embedded in the firmware.
+
+The `esp32_flash_fatfs` driver (`espressif,esp32-flash-fatfs`) mounts a wear-levelled FAT partition of the internal flash. Its devicetree node sets `partition-label` (the partition in the partition table) and `mount-path`.
 
 The internal partitions and SD cards use FAT. Files are accessed with the regular C and POSIX functions (`fopen()`, `stat()`, `opendir()`, etc.), through ESP-IDF's virtual filesystem.
+
+## Partition layouts
+
+A device names its partition layout with `hardware.partitionLayout` in `device.properties`: `app` (the default) has app partitions only, and `storage` adds an internal FAT `data` partition. The build creates an empty FAT image for every FAT partition of the table. Every FAT partition needs an `espressif,esp32-flash-fatfs` node in the devicetree, and the devicetree compiler fails when they don't match. `storage.path` doesn't influence the partition table. See [Partition table](../device-development/guide.md#partition-table).
 
 ## The data root
 
@@ -41,6 +48,7 @@ static const struct FileSystemApi my_fs_api = {
     .unmount = my_unmount,
     .is_mounted = my_is_mounted,
     .get_path = my_get_path,
+    .get_usage = my_get_usage, // optional, may be NULL
 };
 
 struct FileSystem* fs = file_system_add("sdcard", &my_fs_api, my_data);
@@ -55,7 +63,10 @@ file_system_set_owner(fs, device);
 - `file_system_find_by_name("sdcard")` finds a filesystem by name.
 - `file_system_for_each()` and `file_system_for_each_mounted()` visit all filesystems.
 - `file_system_get_path()` returns the mount path, and `file_system_is_mounted()` whether it's mounted.
+- `file_system_get_name()` returns the name, and `file_system_get_owner()` the device that provides it.
+- `file_system_get_usage()` returns the total and free bytes, when the filesystem supports it.
+- `file_system_mount()` and `file_system_unmount()` mount and unmount it.
 
 ## File helpers
 
-`<tactility/filesystem/fs.h>` has helpers for firmware code that works with absolute paths: `path_exists()`, `directory_exists()`, `file_read_binary()`, `directory_list()`, `directory_make()` (with parent folders), `file_copy()`, `file_move()`, `file_remove()`, `directory_remove()`, `directory_remove_tree()`, `file_touch()` and `path_tree_size()`.
+`<tactility/filesystem/fs.h>` has helpers for firmware code that works with absolute paths: `path_exists()`, `file_exists()`, `directory_exists()`, `file_read_binary()`, `directory_list()`, `directory_make()` (with parent folders), `file_copy()`, `file_move()`, `file_remove()`, `directory_remove()`, `directory_remove_tree()`, `file_touch()` and `path_tree_size()`.

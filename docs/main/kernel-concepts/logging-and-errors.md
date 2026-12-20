@@ -25,19 +25,23 @@ Guidelines:
 
 ### Listening to the log
 
-`log_subscribe()` registers a `LogListener` that receives every formatted log line, with colour codes and the newline. `log_unsubscribe()` removes it, and returns once the listener is no longer running.
+`log_subscribe()` registers a `LogListener` that receives every formatted log line, with colour codes and the newline. It returns `false` when all listener slots are taken. `log_unsubscribe()` removes it, and returns once the listener is no longer running.
 
 ```c
 static void on_line(const char* line, size_t length, void* context) {
     // Copy the line and return
 }
 
-log_subscribe(on_line, context);
+if (!log_subscribe(on_line, context)) {
+    // No free listener slot
+}
 // ...
 log_unsubscribe(on_line, context);
 ```
 
 The listener runs on the log task, so it must be quick, must not block, must not log and must not subscribe or unsubscribe. The kernel keeps no history: lines are only delivered while a listener is registered. The `log` shell command is built on this.
+
+On the simulator, a thread that isn't a FreeRTOS task must call `log_set_direct_write_for_current_thread()` before it logs, because only tasks can use the log queue.
 
 ## Errors
 
@@ -64,6 +68,13 @@ Common values:
 | `ERROR_BUFFER_OVERFLOW` | The output doesn't fit in the given buffer |
 | `ERROR_RESOURCE` | A problem with a dependency or resource |
 | `ERROR_RESOURCE_BUSY` | Still in use (e.g. a device with outstanding references) |
+| `ERROR_NOT_ALLOWED` | The operation isn't permitted |
+| `ERROR_OUT_OF_RANGE` | A value is outside the allowed range |
+| `ERROR_ALREADY_EXISTS` | Something with that name or id exists already |
+| `ERROR_NOT_EMPTY` | A folder or container isn't empty |
+| `ERROR_MISSING_PARAMETER` | A required parameter is missing |
+| `ERROR_ISR_STATUS` | The function was called from an interrupt, where it can't run |
+| `ERROR_UNDEFINED` | An error without a more specific code |
 
 `error_to_string()` turns an error into readable text for logging.
 

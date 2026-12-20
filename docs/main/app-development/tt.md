@@ -36,17 +36,19 @@ So an app always uses tools that match its SDK, and different apps can target di
 
 Run `tt help` in an app folder to list the commands of its SDK.
 
-Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `remote`, `host`, `sdk`, `app create` and `app install <file>`) also work outside an app folder. They use the SDK version from `tt sdk` or from the device.
+Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `remote`, `simulator`, `icon-studio`, `host`, `sdk`, `app create` and `app install <file>`) also work outside an app folder. They use the SDK version from `tt sdk` or from the device.
 
 | Command | Purpose |
 |---|---|
 | `tt app <action>` | Build, install, run and uninstall the app (see below) |
 | `tt shell` | Open a shell on the device |
-| `tt shell <command>` | Run a command on the device, e.g. `tt shell ls /sdcard` |
+| `tt shell <command>` | Run a command on the device, e.g. `tt shell ls /sdcard`. `tt shell log` shows the system log live |
 | `tt push <local path> <device path>` | Copy a file to the device |
 | `tt pull <device path> [local path]` | Copy a file from the device |
 | `tt screenshot [local path]` | Save a screenshot of the device's screen as a PNG file. Without a path, it's saved as `screenshot-<yyyy-mm-dd>.png` |
 | `tt remote` | Show the device's display in a window and control it with the keyboard and touch (see [Viewing the display](../user-guide/remote-access.md#viewing-the-display)). Needs Flet, like `tt ui` |
+| `tt simulator` | Download the simulator of the SDK version for your computer (Linux or macOS) and run it. A newer build is downloaded when there is one, and the simulator's user data is kept |
+| `tt icon-studio` | Open a window to make `icon.svg` and `icon_mono.svg` from one SVG glyph, e.g. from Material Symbols (see [Icons](icons.md)). Needs Flet, like `tt ui` |
 | `tt host [hostname]` | Show or set the device that the remote commands use. Built in: it needs no SDK |
 | `tt sdk [version]` | Show the SDK version and where it comes from, or set the version to use outside an app project. Built in: it needs no SDK |
 | `tt ui` | Open a window to build, install and run the apps in `Apps/`. Needs Flet 1.0 or newer with its desktop client: `pip install "flet[desktop]"`. The first start downloads the client from GitHub (about 20 to 55 MB). On Linux, its file dialogs need `zenity` |
@@ -66,18 +68,21 @@ Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `re
 | `run` | Start the app on the device. A package with only modules has no app to start |
 | `uninstall` | Remove the app from the device |
 | `bir` (or `brrr`) | Build, install and run. A package with only modules is not run |
-| `translations` | Write `translations/messages.pot` with the texts of the `tr()` calls (see [Localisation](localisation.md)) |
+| `translations` | Write `translations/messages.pot` with the texts of the `tr()` and `trc()` calls (see [Localisation](localisation.md)) |
 | `clean` | Remove the build folders |
 
 Options:
 
 | Option | Purpose |
 |---|---|
-| `-a`, `--architecture <platform>` | Build only this platform, e.g. `esp32s3` or `linux-aarch64`. Without it, all of the manifest's `target.platforms` are built |
+| `-a`, `--architecture <platform>` | Build only this platform, e.g. `esp32s3` or `linux-aarch64`. Without it, all of the manifest's `target.platforms` are built. Platforms that your computer can't build are skipped with a warning, e.g. ESP32 platforms when ESP-IDF isn't activated |
 | `-p`, `--path <folder>` | The app's folder, when it isn't the current folder |
 | `-h`, `--host <hostname>` | The device to use |
 | `--skip-build` | Skip the compiler steps |
+| `--no-ccache` | Don't reuse the compiled ESP-IDF and SDK objects of other app builds |
 | `--verbose` | Show more output |
+
+The commands `shell`, `push` and `pull` also take `-h`, `--host <hostname>`, and `-p`, `--port <port>` for the port of the development server. Under `tt app`, `-p` is `--path`.
 
 ## Building for Linux
 
@@ -133,16 +138,16 @@ After storing the host, `tt host <hostname>` asks the device for its manufacture
 A project with several apps sets the SDK version once, in `tactility.properties` in its root, without a suffix:
 
 ```properties
-sdk.version=0.8.0
+sdk.version=0.9.0
 ```
 
 Its manifests leave out `target.sdk`. `tt` adds the suffix of the git branch, so the branches follow the [release channels](../release-channels.md#app-projects):
 
 | Branch | SDK |
 |---|---|
-| `stable` | `0.8.0` |
-| `beta` | The newest published beta SDK of the version (`0.8.0-beta.N`), which `sdk/0.8.0-beta.json` on the CDN names |
-| `main` and other branches | `0.8.0-dev` |
+| `stable` | `0.9.0` |
+| `beta` | The newest published beta SDK of the version (`0.9.0-beta.N`), which `sdk/0.9.0-beta.json` on the CDN names |
+| `main` and other branches | `0.9.0-dev` |
 
 `TT_SDK_CHANNEL` (`develop`, `beta` or `stable`) overrides the branch, for example in CI. The built package contains the full version as `target.sdk`. A manifest that sets `target.sdk` keeps it.
 

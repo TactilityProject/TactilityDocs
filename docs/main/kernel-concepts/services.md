@@ -8,11 +8,19 @@ A service is a long-running part of the system that works in the background, ind
 | `development-server` | The development server (`development-module`): remote shell, file transfer, and installing and running apps over the network (see [Remote Access](../user-guide/remote-access.md)) |
 | `tactility.sound` | Audio input and output, volume and mute |
 | `tactility.rtctime` | Keeps the system time in sync with a real-time clock |
-| `tactility.displayidle`, `tactility.keyboardidle` | Turn off the display and keyboard backlight after a period without activity |
 | `tactility.memorychecker` | Warns in the statusbar when memory gets low |
 | `tactility.firmwareupdate` | Checks the CDN for firmware updates and installs them (see [Software Updates](../user-guide/software-updates.md)) |
+| `tactility.wifi` | Connects to known Wi-Fi networks (`wifi-module`) |
+| `tactility.bluetooth`, `tactility.bluetoothpairing` | Bluetooth (`bluetooth-module`) and pairing with devices |
+| `tactility.mesh` | Mesh networking (`mesh-module`) |
+| `tactility.location` | Location from GPS and other providers (`location-module`) |
+| `tactility.gpstime` | Sets the system time from a GPS receiver |
+| `tactility.autorotate` | Rotates the display with an IMU |
+| `tactility.buttonactions` | Runs the actions of hardware buttons, like the power menu |
+| `tactility.languagepack` | Downloads and installs the language pack of the chosen language |
+| `tactility.apphub` | The App Hub (`app-hub-module`) |
 
-The services of the firmware are in `Tactility/Source/service/`.
+The services of the firmware are in `Tactility/Source/service/`, and those of modules in the module's folder in `Modules/`. Some only run on devices that have the hardware, e.g. `tactility.gpstime` with a GPS receiver.
 
 ## Services and apps
 
@@ -38,7 +46,7 @@ struct ServiceManifest {
 - `on_start` starts the actual work: subscribing to events, creating a timer or a task, opening a server socket, etc. It returns `ERROR_NONE` when the service started.
 - `on_stop` undoes everything `on_start` did.
 
-Within the firmware, services are usually written in C++: a class derived from `tt::service::Service` with `onStart()` and `onStop()`, and a `ServiceManifest` with a `createService` function (`Tactility/Include/Tactility/service/`).
+Within the firmware, some services are written in C++: a class derived from `tt::service::Service` with `bool onStart(ServiceContext&)` and `void onStop(ServiceContext&)`, and a `tt::service::ServiceManifest` with an `id` and `createService = create<MyService>` (`Tactility/Include/Tactility/service/`).
 
 ## Lifecycle
 
@@ -51,11 +59,16 @@ service_manager_start("my.service");
 service_manager_remove("my.service");
 ```
 
-- `service_manager_add()` registers the manifest. With `auto_start`, the service is also started.
-- `service_manager_start()` creates the service's data and calls `on_start`. `service_manager_stop()` calls `on_stop` and destroys the data.
-- `service_manager_find_instance()` finds a running service, e.g. to call its functions.
+- `service_manager_add()` registers the manifest. With `auto_start`, the service is also started. It returns `ERROR_INVALID_ARGUMENT` when the id is registered already.
+- `service_manager_start()` creates the service's data and calls `on_start`. It returns `ERROR_INVALID_STATE` when the service runs already, and `ERROR_RESOURCE` when `on_start` failed. The data is destroyed then.
+- `service_manager_stop()` calls `on_stop` and destroys the data.
+- `service_manager_remove()` returns `ERROR_INVALID_STATE` while the service runs.
+- `service_manager_find_instance()` finds a running service, e.g. to call its functions. `service_manager_find_manifest()` finds a registered manifest.
+- `service_manager_get_state()` returns `SERVICE_STATE_STARTING`, `SERVICE_STATE_STARTED`, `SERVICE_STATE_STOPPING` or `SERVICE_STATE_STOPPED`.
 
-The firmware registers its services at startup (`Tactility/Source/InitServices.cpp`).
+A started service emits `KERNEL_EVENT_SERVICE_STARTED`, and a stopped one `KERNEL_EVENT_SERVICE_STOPPED`, with the service's id (see [Event Design](events.md#system-events)).
+
+The firmware registers most of its services at startup (`Tactility/Source/InitServices.cpp`). The services of the user interface, like the statusbar, start with LVGL (`Tactility/Source/lvgl/Lvgl.cpp`).
 
 ## Doing work in a service
 
@@ -68,4 +81,4 @@ As a service has no task of its own, `on_start` must return quickly. For the act
 
 ## Storage
 
-Like apps, services get their own folders, in `<service/paths.h>`: `service_paths_get_user_data_path()` for files the service writes, and `service_paths_get_assets_path()` for read-only files.
+Like apps, services get their own folders, in `<service/paths.h>`: `service_paths_get_user_data_directory()` for files the service writes, and `service_paths_get_assets_directory()` for read-only files. `service_paths_get_user_data_path()` and `service_paths_get_assets_path()` return the path of a file in those folders. All take the service's id.

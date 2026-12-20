@@ -13,7 +13,7 @@ error_t firmware_get(const char* id, const struct FirmwareOps** ops, void** ctx)
 void firmware_for_each(FirmwareVisitorFn visitor, void* user_data);
 ```
 
-- `FIRMWARE_ID_SYSTEM` (`"system"`) is the firmware that the device runs. On ESP32, `platform-esp32` registers it at startup when the partition table has OTA app partitions. Without them, `firmware_get(FIRMWARE_ID_SYSTEM, ...)` returns `ERROR_NOT_FOUND`.
+- `FIRMWARE_ID_SYSTEM` (`"system"`) is the firmware that the device runs. On ESP32, `platform-esp32` registers it at startup when the partition table has OTA app partitions. Without them, `firmware_get(FIRMWARE_ID_SYSTEM, ...)` returns `ERROR_NOT_FOUND`. The Linux desktop build registers it too.
 - The id, the operations and the context must stay valid until the firmware is unregistered.
 - The visitor of `firmware_for_each()` runs with the registry's lock held: it must not call any `firmware_*()` function.
 
@@ -31,6 +31,7 @@ struct FirmwareOps {
     error_t (*abort)(struct FirmwareUpdateHandle* handle);
     error_t (*activate)(void* ctx);
     error_t (*get_layout)(void* ctx, struct FirmwareLayout* layout); // optional, may be NULL
+    error_t (*take_update_result)(void* ctx, enum FirmwareUpdateResult* result); // optional, may be NULL
 };
 ```
 
@@ -41,11 +42,19 @@ An update is written in this order:
 3. `finish()` checks the image.
 4. `activate()` makes the device start the new firmware at the next restart.
 
-`get_info()` returns the name, hardware id and version. `get_layout()` returns where an image is installed:
+`get_info()` fills a `struct FirmwareInfo`: the target name (e.g. `"esp32c6"`, empty when unknown), the hardware id, and the version as `fw_major`, `fw_minor` and `fw_patch`. `get_layout()` returns where an image is installed:
 - `max_image_size`: the largest image that `begin()` accepts, 0 when unknown
 - `layout_id`: identifies the storage layout, for the system firmware of an ESP32 the MD5 that the partition table stores of itself. An image that was built for another layout can't be installed with these operations.
 
-`get_layout` was added after the other operations, so code that was built before it never calls it. Check for `NULL` before calling it.
+`take_update_result()` returns the result of the update that was activated before the last restart, once:
+
+- `FIRMWARE_UPDATE_RESULT_NONE`: no update was activated, or its result was reported already
+- `FIRMWARE_UPDATE_RESULT_SUCCEEDED`: the device runs the update
+- `FIRMWARE_UPDATE_RESULT_FAILED`: the update didn't start, or didn't keep running, and the previous firmware runs again
+
+A success is only reported once the update is kept, so call it after the system finished booting. The launcher uses it to tell the user how an update went.
+
+`get_layout` and `take_update_result` were added after the other operations, so code that was built before them never calls them. Check for `NULL` before calling them.
 
 ## System firmware on ESP32
 

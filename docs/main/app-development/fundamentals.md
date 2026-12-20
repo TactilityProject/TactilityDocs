@@ -19,6 +19,19 @@ TactilitySDK exposes symbol interfaces/names to the apps:
 
 It includes headers for `app-module`, `lvgl-module`, TactilityKernel and more. It exposes this functionality to apps. Linking with the app happens dynamically, so its symbols are not embedded statically into the app.
 
+### SDK modules
+
+An app gets the headers of TactilityKernel and `app-module` by default. List every other module that it uses in the `REQUIRES` of `tactility_component_register()` in `main/CMakeLists.txt`, e.g. `lvgl-module` and `lvgl-window-manager-module` for an app with a window:
+
+```cmake
+tactility_component_register(
+    SRCS ${SOURCE_FILES}
+    REQUIRES lvgl-module lvgl-window-manager-module
+)
+```
+
+Without it, the build doesn't find the module's headers.
+
 ## App Packages
 
 Apps are usually distributed as a package: a file with an `.app` extension. This is a tar file that contains:
@@ -63,7 +76,7 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-There should also be a `main/CMakeLists.txt`, which registers the app's sources with the SDK:
+There should also be a `main/CMakeLists.txt`, which registers the app's sources with the SDK. This app only uses libc, so it needs no `REQUIRES` (see [SDK modules](#sdk-modules)):
 
 ```cmake
 include("$ENV{TACTILITY_SDK_PATH}/TactilitySDK.cmake")
@@ -76,8 +89,8 @@ And a `manifest.properties` (see [Manifest.properties](#manifestproperties) belo
 
 ```properties
 manifest.version=0.3
-target.sdk=0.8.0
-target.platforms=esp32,esp32s3,esp32c6,esp32p4
+target.sdk=0.9.0
+target.platforms=esp32,esp32s3,esp32p4,esp32s31
 id=tactility.helloworld
 version.name=0.1.0
 version.code=1
@@ -97,12 +110,10 @@ Below is the minimal shape - an app with no window at all (e.g. a background/hea
 
 ```c
 #include <app/event.h>
-#include <app/manager.h>
-#include <app/scheduler.h>
+
+#include <tactility/check.h>
 
 int main(int argc, char* argv[]) {
-    AppInstanceId app_instance_id = app_scheduler_current_app_id();
-
     struct TaskEventGroup event_group = {0};
     task_event_group_construct(&event_group);
 
@@ -128,6 +139,41 @@ int main(int argc, char* argv[]) {
     return 0;
 }
 ```
+
+## Signals
+
+Apps get POSIX signals (`<app/signal.h>`). The pid of a signal is the `AppInstanceId` of the app instance, which `getpid()` returns. `kill(pid, sig)` and `app_signal_send(app_instance_id, sig)` send a signal. `raise(sig)` only signals the calling app instance, never the device.
+
+An app with an event subscription (`app_event_subscribe()`) gets the signals as events. Its `signal()` handlers aren't used:
+- `SIGTERM` arrives as `APP_EVENT_CLOSE`.
+- Any other signal arrives as `APP_EVENT_SIGNAL`, with the signal number in `event.signal.sig`.
+
+```c
+#include <signal.h>
+
+if (event.type == APP_EVENT_SIGNAL && event.signal.sig == SIGINT) {
+    should_close = true;
+}
+```
+
+Other apps get the signal on their own task at their next libc call: their `signal()` handlers run, or the app ends (as `exit(128 + sig)`) for a signal without a handler that ends a program. A blocking read, write, poll or sleep returns -1 with `errno` `EINTR`.
+
+### Ctrl+C
+
+The shell sends `SIGINT` to the app that it runs when the user presses Ctrl+C, and drops the key. This follows the `ISIG` flag of the app's terminal input, which is set by default. An app that reads Ctrl+C as a key (an editor or a game) clears `ISIG` on its stdin:
+
+```c
+#include <termios.h>
+#include <unistd.h>
+
+struct termios settings;
+if (tcgetattr(STDIN_FILENO, &settings) == 0) {
+    settings.c_lflag &= ~ISIG;
+    tcsetattr(STDIN_FILENO, TCSANOW, &settings);
+}
+```
+
+It then reads Ctrl+C as the character `0x03`. A program that runs other apps and forwards keys to them sends `SIGINT` for Ctrl+C when `app_signal_is_isig_set()` is true for that app.
 
 ## Crashes
 
@@ -200,10 +246,10 @@ The window manager deletes and recreates the window's widgets when another windo
 
 ## Developing with the simulator
 
-The [simulator](../os-development/simulator.md) runs Tactility on your computer (Linux, or WSL on Windows). Building and testing an app there is much faster than flashing and testing on a device, and it's easier to debug.
+The [simulator](../os-development/simulator.md) runs Tactility on your computer (Linux, macOS, or WSL on Windows). Building and testing an app there is much faster than flashing and testing on a device, and it's easier to debug.
 
 1. Add the platform of your computer to the app's `target.platforms` in `manifest.properties`: `linux-x86_64`, `linux-aarch64` or `macos-arm64`.
-2. Start the simulator, and turn on the development server in its Settings app (Settings -> Development).
+2. Start the simulator with `./tt simulator`, which downloads the simulator of your app's SDK version, and turn on the development server in its Settings app (Settings -> Development).
 3. Build, install and run the app on the simulator, just like on a device, with `localhost` as the host:
    ```bash
    ./tt app bir --host localhost --architecture linux-x86_64
@@ -217,8 +263,8 @@ The `manifest.properties` file describes the package and the apps in it. It uses
 
 ```properties
 manifest.version=0.3
-target.sdk=0.8.0
-target.platforms=esp32,esp32s3,esp32c6,esp32p4
+target.sdk=0.9.0
+target.platforms=esp32,esp32s3,esp32p4,esp32s31
 id=tactility.helloworld
 version.name=0.1.0
 version.code=1
@@ -232,8 +278,8 @@ app.0.binary=helloworld
 ### Package properties
 
 - `manifest.version`: required manifest format version: `0.3`
-- `target.sdk`: version of the Tactility SDK that the package is built for (e.g. `0.8.0`). Required, unless the project sets it in `tactility.properties` (see [The tt Tool](tt.md#sdk-version-of-a-project)): `tt` then adds it to the built package. An installed app runs on firmware with the same major version (major and minor before 1.0.0) that isn't older, ignoring the patch version (see [Release Channels](../release-channels.md#compatibility)).
-- `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32c6`, `esp32p4` and, for the simulator and [Linux Desktop](../user-guide/linux-desktop.md), `linux-x86_64`, `linux-aarch64` and `macos-arm64`. `all` stands for every platform that the SDK is installed for. The value has at most 64 characters, so use `all` rather than listing every platform
+- `target.sdk`: version of the Tactility SDK that the package is built for (e.g. `0.9.0`). Required, unless the project sets it in `tactility.properties` (see [The tt Tool](tt.md#sdk-version-of-a-project)): `tt` then adds it to the built package. An installed app runs on firmware with the same major version (major and minor before 1.0.0) that isn't older, ignoring the patch version (see [Release Channels](../release-channels.md#compatibility)).
+- `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32p4`, `esp32s31` and, for the simulator and [Linux Desktop](../user-guide/linux-desktop.md), `linux-x86_64`, `linux-aarch64` and `macos-arm64`. `all` stands for every platform that the SDK is installed for. The value has at most 64 characters, so use `all` rather than listing every platform
 - `id`: required package id (e.g. `tactility.helloworld`)
 - `version.name`: required version text (e.g. `0.1.0`)
 - `version.code`: required version number, which must increase with every release
@@ -257,11 +303,30 @@ Each app in the package has an `app.<index>.` block, numbered from `0` without g
 - `app.<index>.id`: required app id. For a package with a single app, this is usually the same as the package id.
 - `app.<index>.name`: required app name, as shown in the launcher
 - `app.<index>.binary`: required name of the app's binary, without extension. It's installed as `bin/<platform>/<binary>.elf`.
-- `app.<index>.stack.depth`: optional stack depth in words for the app's task (defaults to the scheduler's default, which is conservative - set this if your app needs more)
-- `app.<index>.hidden`: optional boolean that hides the app from the launcher, e.g. for an app that's only started by another app. Defaults to `false`.
-- `app.<index>.headless`: optional boolean for apps without a window. They can be started when no UI is available. Defaults to `false`.
+- `app.<index>.stack.depth`: optional stack depth in words for the app's task, at most 65535. Without it, the app gets the scheduler's default, which is conservative. Set it if your app needs more.
+- `app.<index>.hidden`: optional boolean that hides the app from the launcher, the Settings app and the shell commands, e.g. for an app that's only started by another app. Defaults to `false`.
+- `app.<index>.headless`: optional boolean for apps without a window. They can be started when no UI is available. A headless app is listed as a shell command instead of in the launcher. Defaults to `false`.
 - `app.<index>.extensions`: optional comma-separated list of the file extensions that the app opens, without dots, e.g. `txt,md`. Case is ignored. Each extension has at most 15 letters and digits, and the whole list at most 63 characters. Requires manifest version `0.3`. See [Opening files](#opening-files).
 - `app.<index>.cleanup`: optional boolean that makes Tactility release what the app leaked when its `main()` returns: its tasks (after a grace period), open files and directories, and memory. It doesn't cover sockets, `dup()` or LVGL objects. Don't use it when the app hands memory, files or tasks over to the system, as they would be released twice. Defaults to `false`.
+
+### Translated names
+
+The names and descriptions can have translations, with the locale as a suffix (`de` or `de-DE`):
+
+```properties
+app.0.name=Hello World
+app.0.name.de=Hallo Welt
+name.de=Hallo Welt
+description.de=Zeigt einen Gruß
+description.short.de=Zeigt einen Gruß
+```
+
+- `app.<index>.name.<locale>`: the app name that the launcher shows in that language. The exact locale is used first, then the language. Requires manifest version `0.3`.
+- `name.<locale>`, `description.<locale>` and `description.short.<locale>`: the package texts in that language, for App Hub. They have the same limits as the English texts.
+
+See [Localisation](localisation.md) for the texts in your code.
+
+### Binaries and older manifests
 
 In a package with more than one binary, each binary is built from its own subdirectory, named after its `app.<index>.binary` or `module.<index>.binary`.
 
@@ -292,7 +357,7 @@ The context can be configured before starting:
 
 Plain binaries that aren't installed are started with `app_start_context_for_location()` instead.
 
-The older `app_start()`, `app_start_for_result()`, `app_start_with_streams()` and `app_start_for_result_with_streams()` functions are deprecated.
+The older `app_start()`, `app_start_for_result()`, `app_start_with_streams()` and `app_start_for_result_with_streams()` functions of `app/start.h`, and the `app_execute*()` functions of `app/execute.h`, are deprecated.
 
 ## Opening files
 
@@ -363,7 +428,7 @@ while (app_event_poll(&sub, &event) == ERROR_NONE) {
 ```c
 #include <app/stream.h>
 
-AppStream stream = {0};
+struct AppStream stream = {0};
 uint8_t buffer[256];
 struct AppStreamBinding binding = {
     .producer_fd = STDOUT_FILENO,
@@ -400,8 +465,7 @@ Call `app_stream_unsubscribe()` exactly once, regardless of the result - on a no
 
 ## System dialogs
 
-> [!WARNING]
-> The dialog apps are deprecated and will be removed. Each one logs a warning when it starts. Use the window manager's [dialogs](ui.md#dialogs) instead: they show over your own window, with a result function, and don't need a child app.
+The dialog apps are deprecated and will be removed. Use the window manager's [dialogs](ui.md#dialogs) instead: they show over your own window, with a result function, and don't need a child app.
 
 | Deprecated app | Replacement |
 |---|---|
@@ -409,76 +473,6 @@ Call `app_stream_unsubscribe()` exactly once, regardless of the result - on a no
 | `tactility.inputdialog` | `window_manager_input_dialog()` |
 | `tactility.selectiondialog` | `window_manager_selection_dialog()` |
 | `tactility.fileselection` | `window_manager_file_dialog()` (see [File dialog](ui.md#file-dialog)) |
-
-The built-in apps show a modal dialog. Start them as a modal child by id (see [App results](#app-results)), pass their configuration as text arguments with `app_start_context_set_arguments_ext()`, and handle the `APP_EVENT_RESULT` in your event loop. Call `app_manager_stop()` on the child once its result arrived.
-
-### Alert dialog (`tactility.alertdialog`)
-
-Shows a title, a message and zero or more buttons.
-
-Arguments: `title`, `message`, then one argument per button label.
-
-The result is the index of the pressed button. If the dialog is dismissed without a button press, the result is `1`, which can also be a valid button index. Give the dialog a Cancel button at a different index if you need to tell them apart. It writes nothing to `stdout`.
-
-```c
-const char* argv[] = { "Delete file", "This can't be undone.", "Delete", "Cancel" };
-
-struct AppStartContext context;
-if (app_start_context_from_id("tactility.alertdialog", &context) == ERROR_NONE) {
-    app_start_context_set_arguments_ext(&context, 4, argv);
-    app_start_context_set_parent(&context, app_instance_id);
-    AppInstanceId child_instance_id = 0;
-    app_start_with_context(&context, &child_instance_id);
-}
-// event.result.result == 0 means "Delete"
-```
-
-### Input dialog (`tactility.inputdialog`)
-
-Shows a title, a message and a single-line text field with an OK and a Cancel button. Enter in the text field acts as OK.
-
-Arguments: `title`, `message`, `prefilled` text (pass an empty string for none). All three are required.
-
-The result is `0` (OK) or `1` (Cancelled). On `0`, the entered text is written to the child's `stdout`, so bind an `AppStream` as described in [Receiving more than an `int32_t`](#receiving-more-than-an-int32_t). Call `app_stream_unsubscribe()` on every result.
-
-```c
-const char* argv[] = { "Rename", "New name:", "notes.txt" };
-// Start with app_start_context_from_id("tactility.inputdialog", ...), arguments, parent and streams set.
-```
-
-### File selection (`tactility.fileselection`)
-
-Lets the user pick files or folders. Start it as a modal child with streams (see above): it prints the picked paths to its `stdout` and returns `0` (Ok) or `1` (Cancelled).
-
-It is configured with text arguments:
-
-| Argument | Effect |
-|---|---|
-| (none) | Pick one existing file. |
-| `--ext=<extension>` | Only show files with this extension. Repeatable. The leading dot is optional and the match ignores case. Without any, every file is shown. Folders are always shown, so the user can navigate. |
-| `--folder` | Allow picking the folder that is currently shown. Combine with `--ext` to allow either a folder or files with those extensions. |
-| `--no-files` | Don't allow picking files. With `--folder` this makes a folder picker. |
-| `--multiple` | Allow picking more than one file. Tapping a file toggles it. The selection is kept while navigating between folders. |
-| `--max-bytes=<n>` | The size of your stream buffer. A longer selection is refused and the dialog stays open. Always pass it: without it the length is not checked, and a result that doesn't fit blocks the dialog. |
-| `--new` | Allow a path that doesn't exist yet (for "save as"). |
-| `--name=<file name>` | The text that the name field starts with. Only used with `--new`. |
-
-```c
-const char* argv[] = { "--multiple", "--ext=txt", "--ext=.md" };
-
-struct AppStartContext context;
-if (app_start_context_from_id("tactility.fileselection", &context) == ERROR_NONE) {
-    app_start_context_set_arguments_ext(&context, 3, argv);
-    app_start_context_set_parent(&context, app_instance_id);
-    app_start_context_set_streams(&context, &binding, 1); // binding as in the section above
-    AppInstanceId child_instance_id = 0;
-    app_start_with_context(&context, &child_instance_id);
-}
-```
-
-Read the result from the stream once `APP_EVENT_RESULT` arrives with result `0`. Without `--multiple` it is one path with no trailing newline. With `--multiple` every path is followed by a newline, so split on `\n`. A picked folder has no trailing slash, except for the root `/`. The result has to fit in the stream buffer. With `--max-bytes` the dialog refuses a longer selection and stays open, so it is never blocked: size the buffer for the longest selection you expect.
-
-Unknown arguments are ignored.
 
 ## Icons
 
@@ -510,21 +504,4 @@ The [Material Symbols](https://fonts.google.com/icons) icons are a good source f
 
 ## Assets
 
-The application may have an optional `assets/` folder in its project root path. This folder gets packaged with the application.
-
-You can access it via `app/paths.h`, passing your own app id (the same one as `app.<index>.id` in your `manifest.properties`):
-
-```c
-#define APP_ID "tactility.helloworld"
-
-char path[256];
-if (app_paths_get_assets_path(APP_ID, "file.txt", path, sizeof(path)) == ERROR_NONE) {
-    FILE* file = fopen(path, "r");
-    if (file != NULL) {
-        // fread()
-        fclose(file);
-    }
-}
-```
-
-There is also `app_paths_get_user_data_directory()`/`app_paths_get_user_data_path()` for a per-app directory that survives OS upgrades - use that instead of `assets/` for anything your app writes at runtime (settings, save files, caches).
+The files of the optional `assets/` folder in the project root are packaged with the app. See [Storage and Settings](storage.md#your-apps-folders) for how to find them, and for the folder where your app writes its own files.

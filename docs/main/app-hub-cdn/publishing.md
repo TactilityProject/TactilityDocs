@@ -51,7 +51,8 @@ Set them under `with:`.
 | `tt_path` | `tt.py` | The `tt.py` of the project, relative to its root |
 | `esp_idf_version` | `v6.1` | The ESP-IDF version to build with |
 | `publish_branches` | `beta stable` | The branches that publish, separated by spaces. Other branches, tags and pull requests only build. |
-| `warm_cache_app` | | Unused, kept for existing callers |
+| `test_command` | | A command that tests the apps after they were built, run from the root of the repository in the build job of `test_platform`. Empty runs no tests. |
+| `test_platform` | `linux-x86_64` | The platform whose build job runs `test_command` |
 | `bucket`, `prefix` | `tactility`, `apps` | The bucket and folder, and the folder in the GitHub Pages site |
 | `endpoint_url`, `region` | empty, `auto` | The S3 service, see below |
 
@@ -86,6 +87,7 @@ Use Python 3.11 or newer. Only the S3 upload needs `pip install boto3`. Tactilit
 
 ```
 python apppublisher.py matrix [--apps-dir Apps] [--sdk-version <version>]
+python apppublisher.py merge <folder with .app files> <output folder>
 python apppublisher.py check-versions [base-ref] [--apps-dir Apps]
 python apppublisher.py bump major|minor|patch [--apps-dir Apps]
 python apppublisher.py release <folder with .app files> [--catalog-file catalog.txt]
@@ -96,7 +98,8 @@ python apppublisher.py purge-cache <folder> --catalog <catalog> [--prefix apps] 
 
 | Command | |
 |---------|---|
-| `matrix` | Prints the GitHub Actions matrix with the apps of the project. `--sdk-version` is the SDK of apps without `target.sdk`, for `target.platforms=all`. |
+| `matrix` | Prints the GitHub Actions matrix: a build job per platform, with the apps of that platform. `--sdk-version` is the SDK of apps without `target.sdk`, for `target.platforms=all`. |
+| `merge` | Merges the packages of an app that were built per platform into one package per app. The folder is searched recursively. It fails when the packages have different files at the same path. |
 | `check-versions` | Fails when a changed app has no higher `version.code` or no other `version.name` than on the base ref |
 | `bump` | Bumps `version.name` and raises `version.code` of every app |
 | `release` | Renames the packages to `<id>-<version code>.app` and generates the catalog files next to them. It runs in a git repository, because it stores the commit hash. It writes the catalog folder of the apps (e.g. `beta/0.8`) to `catalog.txt` (`--catalog-file` changes where), which is empty when the apps aren't published. |
@@ -116,7 +119,7 @@ python -m http.server --directory site
 
 The catalog takes everything from each package's `manifest.properties` and from the `icon.svg` and `icon_mono.svg` in the package. A package without icons is listed without one.
 
-The publisher fails when `description.short` is missing or too long, when a package has no readable manifest, or when the apps belong to different catalogs.
+The publisher fails when `description.short` is missing or too long, when a translated name or short description is too long, when `requires.ram` isn't a whole number of megabytes with an `M` suffix (at most `255M`), when a package has no readable manifest, or when the apps belong to different catalogs.
 
 ## Using another host
 

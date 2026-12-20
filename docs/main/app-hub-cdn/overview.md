@@ -17,20 +17,13 @@ It publishes to:
 For a project with an `Apps/` folder (one folder per app, each with a `manifest.properties`) and a `tt.py`, the publisher:
 
 1. Checks on pull requests that every changed app has a higher `version.code` and another `version.name`.
-2. Builds every app with `tt app build`.
+2. Builds the apps with `tt app build`, in one job per platform, and merges the packages of each app.
 3. Bundles the packages and generates the catalog files. All apps must belong to the same catalog.
 4. Publishes the files when something is pushed to the `beta` or `stable` branch.
 
 ## Catalogs
 
-The firmware reads the catalog of its own version (see [Release Channels](../release-channels.md#apps)): `stable/<major>/` for a release, `beta/<major>/` for a beta or `-dev` build. `<major>` is the major version, or major and minor before 1.0.0. The publisher picks the catalog from the SDK that the apps were built against:
-
-| SDK | Catalog |
-|---|---|
-| `0.8.0` | `stable/0.8/` |
-| `0.8.0-beta.2` | `beta/0.8/` |
-| `2.1.0` | `stable/2/` |
-| `0.8.0-dev` | None: apps built against a `-dev` SDK aren't published, as that SDK is replaced on every merge |
+The firmware reads the catalog of its own version, and the publisher picks the catalog from the SDK that the apps were built against: `stable/<major>/` for a release SDK, `beta/<major>/` for a beta SDK, and none for a `-dev` SDK, which is replaced on every merge. See [Release Channels](../release-channels.md#apps) for the catalog that each firmware version reads.
 
 The official catalogs are at `https://cdn.tactilityproject.org/apps/<channel>/<major>/`. Firmware before 0.8.0 reads `apps/<version>/` (e.g. `apps/0.8.0/`), which is no longer updated.
 

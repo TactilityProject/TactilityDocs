@@ -24,16 +24,7 @@ buildsim/Tests/TactilityKernel/TactilityKernelTests
 
 ## Test suites
 
-Each suite is its own executable, registered in `Tests/CMakeLists.txt`:
-
-- `ServiceModuleTests` — `service-module`
-- `TactilityFreeRtosTests` — `TactilityFreeRtos`
-- `TactilityKernelTests` — `TactilityKernel`
-- `TactilityTests` — the `Tactility` layer itself
-- `CryptModuleTests` — `crypt-module`
-- `AppModuleTests` — `app-module`
-- `AppPosixModuleTests` — `app-posix-module`, including loading [modules from a package](../app-development/modules.md) with a fixture module
-- `HttpModuleTests` — `http-module`
+Each suite is its own executable, named after its project (e.g. `TactilityKernelTests`, `AppModuleTests`, `MeshModuleTests`), and registered in `Tests/CMakeLists.txt`. The kernel, `TactilityFreeRtos`, `Tactility`, `platform-esp32` and most modules and some drivers have one. `AppPosixModuleTests` also tests loading [modules from a package](../app-development/modules.md) with a fixture module.
 
 ## SDK integration test
 
@@ -42,7 +33,7 @@ Each suite is its own executable, registered in `Tests/CMakeLists.txt`:
 ```bash
 python3 Buildscripts/release-current.py
 cd Tests/SdkIntegration
-TACTILITY_SDK_PATH=../../release python3 ../../tt.py app build -a posix-x86_64
+TACTILITY_SDK_PATH=../../release python3 ../../tt.py app build -a linux-x86_64
 ```
 
 CI does the same for every ESP32 target and the simulator, with `tt.py`, so it also tests the tools. It also generates a new project from `Buildscripts/TactilitySDK/NewProject/` and builds it: a `gui`, a `terminal` and a `module` project on the simulator, and a `module` project on every ESP32 target. The ESP32 build catches a module whose entry point got lost, because the ELF is almost empty then.

@@ -51,6 +51,10 @@ lvgl_grid_navigation_add(grid);
 - The container takes the place of its children in the focus group. The arrow keys move between the children by their position, and leave the container at its edges.
 - Devices that can only step forward and backward (encoders, buttons) step through the children in order.
 - `lvgl_grid_navigation_get_focused(grid)` returns the focused child.
+- `lvgl_grid_navigation_remove(grid)` turns grid navigation off again: the children rejoin the focus group.
+- `lvgl_grid_navigation_is_container(obj)` tells whether an object is a grid navigation container.
+- `lvgl_focus_hide_key_selection(group)` hides the selection that keys made, e.g. when the touchscreen is used. The focus stays where it is, and the next key that moves the focus shows the selection again.
+- `lvgl_grid_navigation_step(group, next)` moves the focus like an encoder does: entering a container forwards focuses its first child, and backwards its last child.
 
 The app grid in the Launcher, the toolbar and the statusbar use it.
 
@@ -62,17 +66,17 @@ An app that replaces the toolbar with its own header (a close button, tabs and a
 - Select the close button when the app starts on a device without touch, as the toolbar does:
 
 ```c
-auto* close = lv_obj_create(header);
+lv_obj_t* close = lv_obj_create(header);
 lv_obj_remove_style_all(close);
 lv_obj_set_size(close, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
 lv_obj_set_flex_flow(close, LV_FLEX_FLOW_ROW);
-auto* close_button = lvgl_icon_button_create(close);
+lv_obj_t* close_button = lvgl_icon_button_create(close);
 lvgl_grid_navigation_add(close);
 lvgl_grid_navigation_focus_without_touch(close, close_button);
 ```
 
 - Cards that only show information but don't fit on a small display need to be focusable, so the keys can scroll to them. Make them clickable and click-focusable, in a grid navigation container.
-- With tabs, keep only the containers of the shown tab in the focus group, so hidden content can't take the focus.
+- With tabs, keep only the containers of the shown tab in the focus group, so hidden content can't take the focus. Remove the containers of hidden tabs from the group, e.g. with `lv_group_remove_obj()`.
 
 ## Text input
 
@@ -80,7 +84,7 @@ Text areas (`lv_textarea_create()`) automatically get the on-screen keyboard whe
 
 ## Reading keys directly
 
-Most apps only need LVGL's events (`LV_EVENT_CLICKED`, `LV_EVENT_VALUE_CHANGED`, etc.). Apps that need raw key presses, like games, can handle `LV_EVENT_KEY` on a focused widget and read the key with `lv_event_get_key()`. Arrow keys arrive as `LV_KEY_UP`, `LV_KEY_DOWN`, `LV_KEY_LEFT` and `LV_KEY_RIGHT`, but up and down are only passed on as such inside a grid navigation container. Elsewhere, they move the focus.
+Most apps only need LVGL's events (`LV_EVENT_CLICKED`, `LV_EVENT_VALUE_CHANGED`, etc.). Apps that need raw key presses, like games, can handle `LV_EVENT_KEY` on a focused widget and read the key with `lv_event_get_key()`. Arrow keys arrive as `LV_KEY_UP`, `LV_KEY_DOWN`, `LV_KEY_LEFT` and `LV_KEY_RIGHT`, but up and down are only passed on as such inside a grid navigation container, in a text area, or while the group is in editing mode (`lv_group_set_editing(group, true)`). Elsewhere, they move the focus. In editing mode, the next and previous steps of an encoder also arrive as `LV_KEY_DOWN` and `LV_KEY_UP`, so a widget can let the user step through its own items.
 
 ## Multi-touch
 

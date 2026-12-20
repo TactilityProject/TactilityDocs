@@ -25,33 +25,26 @@ HelloWorld/
 
 - `manifest.properties` describes the package and its apps (see [Manifest.properties](fundamentals.md#manifestproperties)).
 - `icon.svg` and `icon_mono.svg` are the optional launcher icons (see [Icons](fundamentals.md#icons)).
-- The top-level `CMakeLists.txt` sets up the project with the SDK:
-  ```cmake
-  cmake_minimum_required(VERSION 3.20)
-
-  get_filename_component(TACTILITY_SDK_PATH "$ENV{TACTILITY_SDK_PATH}" ABSOLUTE)
-  include("${TACTILITY_SDK_PATH}/TactilitySDK.cmake")
-
-  tactility_project_pre(helloworld)
-  project(helloworld)
-  tactility_project_post(helloworld)
-  ```
-- `main/CMakeLists.txt` registers the app's sources:
+- The top-level `CMakeLists.txt` sets up the project with the SDK. `tt app build` creates it and keeps it up to date, so you don't write it yourself.
+- `main/CMakeLists.txt` registers the app's sources and the SDK modules that the app uses (see [SDK modules](fundamentals.md#sdk-modules)):
   ```cmake
   include("$ENV{TACTILITY_SDK_PATH}/TactilitySDK.cmake")
 
   file(GLOB_RECURSE SOURCE_FILES Source/*.c*)
-  tactility_component_register(SRCS ${SOURCE_FILES})
+  tactility_component_register(
+      SRCS ${SOURCE_FILES}
+      REQUIRES lvgl-module lvgl-window-manager-module
+  )
   ```
 - `assets/` holds files that are packaged with the app (see [Assets](fundamentals.md#assets)).
 
 The easiest way to start a new app is to let `tt` generate one (see [Starting a new app](tt.md#starting-a-new-app)), or to copy one of the examples and change its manifest.
 
-## Installing the tt tool
+## Installing the tools
 
-Apps are built, installed and run with the [tt tool](tt.md). Download [tt.zip](https://cdn.tactilityproject.org/sdk/tt.zip) from `https://cdn.tactilityproject.org/sdk/tt.zip` and extract it into your project's root folder. It needs Python 3.
+Apps are built, installed and run with the [tt tool](tt.md). See [Installing tt](tt.md#installing-tt). The example apps in [TactilityApps](https://github.com/TactilityProject/TactilityApps) already include it.
 
-The example apps in [TactilityApps](https://github.com/TactilityProject/TactilityApps) already include it.
+Building for ESP32 needs [ESP-IDF v6.1](../requirements.md). Activate it in your shell before you build (e.g. `. $IDF_PATH/export.sh`). Without it, `tt` skips the ESP32 platforms.
 
 ## Building
 
@@ -59,15 +52,13 @@ After you went through the [Fundamentals](fundamentals.md) to set up a new appli
 or if you downloaded one of the example apps, you can build it from the app's folder:
 
 ```bash
-# Either build for all platforms in the manifest's target.platforms:
+# Either build for all platforms in the manifest's target.platforms that this computer can build:
 ./tt app build
 # Or do a quicker build for just 1 platform during development:
 ./tt app build --architecture esp32s3
 ```
 
-On Windows, use `.\tt` in PowerShell, or `py tt.py` (see [The tt Tool](tt.md)).
-
-`tt` downloads the TactilitySDK version from the manifest's `target.sdk` automatically (or from `tactility.properties`, see [The tt Tool](tt.md#sdk-version-of-a-project)). It builds the app for every platform and creates the package in `build/<package id>.app`.
+`tt` downloads the TactilitySDK version from the manifest's `target.sdk` automatically (or from `tactility.properties`, see [The tt Tool](tt.md#sdk-version-of-a-project)). It builds the app for every platform that your computer can build, and creates the package in `build/<package id>.app`.
 
 If you have more than one app in your repository, you can specify its path:
 
@@ -114,17 +105,7 @@ Once the app is installed, you can start it remotely:
 ./tt app run
 ```
 
-If you want to build, install and run with one command:
-
-```bash
-# Either run (b)uild-(i)nstall-(r)un:
-./tt app bir --architecture esp32s3
-# Or just "app goes brrr":
-./tt app brrr --architecture esp32s3
-# Whatever floats your boat
-```
-
-`--architecture` is optional here too: without it, all platforms are built.
+To build, install and run with one command, use `./tt app bir` (see [tt app](tt.md#tt-app)).
 
 To remove the app again:
 
@@ -136,7 +117,7 @@ To remove the app again:
 
 ### Remote shell
 
-`./tt shell` opens a shell on the device, to look at files and run commands while you test your app. `./tt push` and `./tt pull` copy files to and from the device. See [The tt Tool](tt.md).
+`./tt shell` opens a shell on the device, to look at files and run commands while you test your app. `./tt shell log` shows the system log live, without a USB connection. `./tt push` and `./tt pull` copy files to and from the device. See [The tt Tool](tt.md).
 
 ### Serial monitor
 

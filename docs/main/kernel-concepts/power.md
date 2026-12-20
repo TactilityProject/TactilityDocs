@@ -14,14 +14,18 @@
 
 ```c
 bool power_is_supported(enum PowerAction action);
+bool power_is_supported_with_wake_time(enum PowerAction action);
 error_t power_request(enum PowerAction action, uint32_t wake_after_ms);
+enum PowerWakeCause power_get_wake_cause(void);
 ```
 
-- `wake_after_ms` ends a sleep after that time. 0 wakes only from the wake sources. RESTART and POWER_OFF ignore it.
+- `wake_after_ms` ends a sleep after that time. 0 wakes only from the other wake sources, like a button. RESTART and POWER_OFF ignore it.
+- `power_is_supported()` tells whether an action can be performed without a wake time. Check `power_is_supported_with_wake_time()` before a sleep with a wake time.
 - SUSPEND and LIGHT_SLEEP block the caller until the system woke up. Don't call them from the LVGL thread.
 - `power_request()` returns:
   - `ERROR_NOT_SUPPORTED` when nothing can perform the action
   - `ERROR_RESOURCE_BUSY` while another action is in progress
+  - `ERROR_OUT_OF_MEMORY` when the prepare event couldn't be delivered, so the action wasn't performed
   - the error of the last power controller when they all failed
 
 ```c
@@ -30,11 +34,32 @@ if (power_is_supported(POWER_ACTION_RESTART)) {
 }
 ```
 
+## Wake cause
+
+`power_get_wake_cause()` tells what ended the last sleep:
+
+| Cause | Meaning |
+|---|---|
+| `POWER_WAKE_CAUSE_NONE` | The system didn't wake from a sleep: it started after a power on or reset, or hasn't slept since |
+| `POWER_WAKE_CAUSE_TIMER` | The wake time passed |
+| `POWER_WAKE_CAUSE_PIN` | A wake pin became active |
+| `POWER_WAKE_CAUSE_OTHER` | A wake source that has no cause of its own |
+
+After a DEEP_SLEEP, it is the cause of the wakeup that booted the system. After a SUSPEND or LIGHT_SLEEP, it is valid once `power_request()` returned. On ESP32, use it instead of `esp_sleep_get_wakeup_cause()`.
+
 Apps with a UI usually start the `shutdown` app instead (`<Tactility/app/shutdown/Shutdown.h>`), which also shows a screen on displays that keep their image when the device is off.
 
 ## Events
 
-`power_request()` emits system events (see [Event Design](events.md)) with a `struct PowerEvent { enum PowerAction action; }`:
+`power_request()` emits system events (see [Event Design](events.md#system-events)) with a `struct PowerEvent`:
+
+```c
+struct PowerEvent {
+    enum PowerAction action;
+    enum PowerWakeCause wake_cause; // for KERNEL_EVENT_POWER_RESUMED, otherwise POWER_WAKE_CAUSE_NONE
+};
+```
+
 
 1. `KERNEL_EVENT_POWER_PREPARE`, synchronously, before the action. Drivers prepare their hardware, e.g. a display that keeps showing its last frame after the CPU stopped blanks itself.
 2. `KERNEL_EVENT_POWER_RESUMED` after a SUSPEND or LIGHT_SLEEP returned, and after any action failed. Drivers restore what they changed on the prepare event.
@@ -61,30 +86,34 @@ A power controller is a device of type `POWER_CONTROLLER_TYPE` (`tactility/drive
 struct PowerControllerApi {
     bool (*supports)(struct Device* device, enum PowerAction action);
     error_t (*request)(struct Device* device, enum PowerAction action, uint32_t wake_after_ms);
+    uint32_t (*get_wake_sources)(struct Device* device, enum PowerAction action); // optional
+    enum PowerWakeCause (*get_wake_cause)(struct Device* device); // optional
 };
 ```
 
 - `power_request()` tries the ready controllers that support the action, in the order of the devices, until one succeeds.
-- It holds a reference to the device but no lock while it calls `supports()` and `request()`.
-- `request()` returns `ERROR_NOT_SUPPORTED` for an action or a wake time that it can't handle. A controller that can't wake on a timer rejects a nonzero `wake_after_ms`.
+- For a sleep, it only uses controllers that can end it: with `POWER_WAKE_SOURCE_TIMER` when `wake_after_ms` isn't 0, and with another wake source (`POWER_WAKE_SOURCE_PIN` or `POWER_WAKE_SOURCE_OTHER`) when it is 0.
+- `get_wake_sources()` returns the `PowerWakeSource` flags of a supported sleep. `NULL` means `POWER_WAKE_SOURCE_TIMER | POWER_WAKE_SOURCE_OTHER`.
+- `get_wake_cause()` returns what ended the last sleep of this controller. `NULL` means `POWER_WAKE_CAUSE_NONE`.
+- It holds a reference to the device but no lock while it calls these functions.
+- `request()` returns `ERROR_NOT_SUPPORTED` for an action that it can't handle.
 
 A chip with more functions adds a power controller as a child device next to its other children, e.g. a PMIC next to its power supply. The power supply then returns false from `supports_power_off()`.
 
 | Controller | Actions |
 |---|---|
 | `espressif,esp32-power` | RESTART. Added by `platform-esp32` to every ESP32 device. |
-| `espressif,esp32-sleep` | SUSPEND, LIGHT_SLEEP and DEEP_SLEEP, see below |
+| `espressif,esp32-sleep` | SUSPEND, LIGHT_SLEEP and DEEP_SLEEP. Every ESP32 board has one (`sleep0`), see below |
 | PMICs (AXP192, AXP2101, BQ25896, SY6970, M5PM1) and board power drivers | POWER_OFF |
 | `gpio-power-off` | POWER_OFF, by asserting a request line of a power controller chip |
 | `tactility,linux-power` | RESTART and POWER_OFF, and SUSPEND in kiosk mode when the kernel can suspend to RAM. See [Linux Desktop](../os-development/linux-desktop.md). |
 
 ## ESP32 sleep and wake sources
 
-An ESP32 device sleeps when its devicetree has an `espressif,esp32-sleep` node with the pins that wake it:
+Every ESP32 board has a `sleep0` node (`espressif,esp32-sleep`) from the `.dtsi` file of its MCU (see [Devicetree](devicetree.md#includes-and-overrides)). Without wake pins, it only sleeps with a wake time. A board adds the pins that wake it:
 
 ```dts
-sleep {
-    compatible = "espressif,esp32-sleep";
+&sleep0 {
     wakeup-gpios = <&gpio0 6 GPIO_FLAG_ACTIVE_LOW>;
 };
 ```

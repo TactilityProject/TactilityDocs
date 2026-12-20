@@ -31,7 +31,9 @@ Make an empty new folder in `Devices/` with a name that matches the device ident
 
 The `sdkconfig` is generated from `device.properties` file in `Devices/your-device-identifier/`
 
-Run `python device.py your-device-identifier` to generate the `sdkconfig` file for the device.
+Run `python device.py your-device-identifier` to generate the `sdkconfig` file for the device. It replaces the `sdkconfig` in the project root, and removes the `build/` folder when the target changes. A part of the identifier is enough when it matches only one device.
+
+`python device.py your-device-identifier --debug` optimizes the firmware for debugging instead of for size, and enables runtime checks: stack protection, heap poisoning and LVGL object asserts. Debug builds are slower. On devices with 4 MB of flash, the firmware stays optimized for size, as it doesn't fit otherwise.
 
 See the [device.properties documentation](device-properties.md) for more info.
 
@@ -57,6 +59,18 @@ Use `Devices/lilygo-tdeck/` as a reference.
 
 You'll also need a `module.yaml` file and a `.dts` file (see [Devicetree](../kernel-concepts/devicetree.md)).
 
+`module.yaml` lists the modules whose bindings the `.dts` file uses, and names the `.dts` file:
+
+```yaml
+dependencies:
+  - Platforms/platform-esp32
+  - Drivers/st7789-module
+  - Drivers/gt911-module
+dts: lilygo,tdeck.dts
+```
+
+A device with drivers of its own adds `bindings: bindings`, the folder with their YAML bindings.
+
 Create a `source/module.cpp` or an equivalent `.c` file.
 This file must contain a `struct Module your_device_identifier_module = { ... }` (see [Module](../kernel-concepts/module.md))
 
@@ -65,10 +79,32 @@ set to `nullptr`), you can skip the `source/` folder and `CMakeLists.txt` entire
 `dts-only: true` in `module.yaml` instead. This tells the devicetree compiler not to look for a
 module symbol for this device, and keeps it out of the CMake component tree.
 
-Drivers based on the `TactilityKernel` subproject. The drivers are found in `Platforms/` and `Drivers/`.
+Drivers are built on the `TactilityKernel` subproject. They are found in `Platforms/` and `Drivers/`.
 
 Explore the [Kernel Concepts](../kernel-concepts/driver.md) for how [drivers](../kernel-concepts/driver.md), [devices](../kernel-concepts/device.md) and [modules](../kernel-concepts/module.md) work.
 
+
+## Devicetree
+
+The `.dts` file of an ESP32 device includes the `.dtsi` file of its MCU from `Platforms/platform-esp32/dts/`: `esp32.dtsi`, `esp32s3.dtsi`, `esp32s31.dtsi` or `esp32p4.dtsi`. It has the nodes that the chip has: `gpio0` with its GPIO count, `sleep0`, and `wifi0` and `ble0` on chips with a radio. ESP32-P4 boards define `wifi0` themselves, as their radio is a companion chip.
+
+A board changes an included node with `&<label> { ... };`. The properties replace those of the included node, and child nodes are merged:
+
+```dts
+/include/ "dts/esp32s3.dtsi"
+
+// A board without Bluetooth
+&ble0 {
+	status = "disabled";
+};
+
+// Wake up from sleep with a button
+&sleep0 {
+	wakeup-gpios = <&gpio0 6 GPIO_FLAG_ACTIVE_LOW>;
+};
+```
+
+Nodes that depend on how a board is wired don't belong in the `.dtsi` file of an MCU. They get a `.dtsi` file of their own, such as `dts/esp32-usbdevice.dtsi` for boards whose USB port is wired to the USB pins of the MCU (see [USB device](device-properties.md#usb-device)).
 
 ## Overriding system assets
 

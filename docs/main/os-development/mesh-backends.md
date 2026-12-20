@@ -7,7 +7,7 @@ Apps                        <mesh/mesh.h> (app SDK)
 mesh-module                 service, store, radio management, settings
   mesh-meshcore-module      MeshCore backend (Apache-2.0)
   mesh-meshtastic-module    Meshtastic backend (GPL-3.0)
-TactilityKernel radio.h     radio drivers (SX1262, CC1101, ESP-NOW, mock)
+TactilityKernel radio.h     radio drivers (SX1262, LR11x0, CC1101, ESP-NOW, mock)
 ```
 
 See [Mesh](../app-development/mesh.md) for the app API, and [Radio](../driver-development/radio.md) for the driver layer.
@@ -25,7 +25,7 @@ To keep GPL code out of the app SDK:
 
 `mesh-module` runs the `tactility.mesh` service. It starts when the user enables mesh (`mesh_set_enabled()`), and owns:
 
-- **One thread.** Every backend function runs on it, and backends call the `mesh_host_*()` functions only from those calls, so backends need no locking. API calls from apps that need backend state (e.g. `mesh_get_channels()`) are posted to the thread and waited for.
+- **One thread.** Every backend function runs on it, and backends call the `mesh_host_*()` functions only from those calls, so backends need no locking. The thread can't access files, as its stack is in external RAM: `create()` and `destroy()` run on the file operations task while the thread waits, and other backend functions access files with `mesh_host_run_file_work()`. API calls from apps that need backend state (e.g. `mesh_get_channels()`) are posted to the thread and waited for.
 - **The radio.** The service claims a started radio that can send and receive LoRa or ESP-NOW with `radio_acquire(device, "mesh")`. The default is the first radio that isn't ESP-NOW, or the user's choice by device name. It applies the active backend's radio profile, and turns on listen-before-talk. A radio that starts later (e.g. after a hotplug probe) is picked up by the service tick.
 - **The region.** A LoRa radio stays off while no region is set (`MESH_STATE_NO_REGION`). ESP-NOW doesn't need one. Tactility persists the region in `settings/radio.properties`, and applies it with `radio_set_region()` before the service starts. The kernel then rejects frequencies and power outside the region.
 - **The airtime budget.** Transmissions are limited to the duty cycle of the region over a sliding hour.
@@ -49,6 +49,7 @@ static const MeshBackendApi api = {
     .on_start = on_start,
     .on_receive = on_receive,
     .on_tick = on_tick,
+    .on_transmit_done = on_transmit_done,
     .send_text = send_text,
     .get_channels = NULL,
     .set_channel = NULL,
@@ -61,8 +62,8 @@ static error_t start(void) {
 
 | Function | Purpose |
 |---|---|
-| `create(host)` | Create the backend state when the backend becomes active. `host` is valid until `destroy()` |
-| `destroy(backend)` | Free the state, when another backend becomes active or the service stops |
+| `create(host)` | Create the backend state when the backend becomes active. `host` is valid until `destroy()`. Runs on the file operations task |
+| `destroy(backend)` | Free the state, when another backend becomes active or the service stops. Runs on the file operations task |
 | `presets` | Optional `NULL`-terminated list of preset names. Index 0 is the default |
 | `get_preset_region(preset, current, region)` | Optional. The region that a preset needs when it sets its own frequency, like the MeshCore country presets. Return `current` when it fits or the preset doesn't depend on the region, and `ERROR_NOT_SUPPORTED` when no region allows it. It can be called from any thread, so don't use the backend state |
 | `get_preset_network(preset, network)` | Optional. The network parameters of a preset: the path hash size and the name of the region scope (empty for none). Same thread rule as `get_preset_region()` |
@@ -70,7 +71,15 @@ static error_t start(void) {
 | `on_start(backend)` | The radio is on with the backend's profile, e.g. to send an advert |
 | `on_receive(backend, data, length, rssi, snr)` | A frame was received. Return `false` when it couldn't be read, so apps see it as `MESH_FRAME_UNREADABLE` |
 | `on_tick(backend)` | Called about once per second, for timers like adverts and acknowledgement timeouts |
-| `send_text(backend, seq, to, channel, text)` | Encode a message and transmit it with `mesh_host_transmit()`, passing `seq` along |
+| `send_text(backend, seq, to, channel, text)` | Encode a message and transmit it (see [Transmitting](#transmitting)) |
+| `on_transmit_done(backend, result)` | The transmission that the backend started with `mesh_host_transmit_now()` ended: done, channel busy or failed |
+| `cancel_send(backend, seq)` | Optional. The message `seq` was cancelled, so it must not be sent (again) |
+| `send_advert(backend, route)` | Optional. Announce this node now |
+| `send_raw(backend, data, length)` | Optional. Transmit a frame that the caller of `mesh_raw_send()` encoded |
+| `request_telemetry(backend, node)` | Optional, required for `MESH_FEATURE_TELEMETRY`. Ask a node for its telemetry, and report the answer with `mesh_host_telemetry_received()` |
+| `get_tx_queue_info(backend, length, duty_cycle_blocked)` | Optional. The frames that wait to be transmitted, for `mesh_get_info()` |
+| `get_channel_uri(backend, index, uri, size)` | Optional. A URI to share a channel |
+| `features` | The `MeshFeature` values that the backend supports, combined (see `mesh_supports()`) |
 | `get_channels`, `set_channel`, `remove_channel` | Optional channel support. `remove_channel` returns `ERROR_INVALID_ARGUMENT` for a channel that the backend can't do without, e.g. Meshtastic's primary channel |
 | `get_contact_uri(backend, contact, name, uri, size)` | Optional. A URI for a QR code of a contact, or of this node when `contact` is `NULL` |
 | `is_valid_contact_address(backend, address)` | Optional. Whether an address can belong to a contact, e.g. a public key of the right length |
@@ -80,18 +89,35 @@ The host functions report back to the service:
 
 | Function | Purpose |
 |---|---|
-| `mesh_host_transmit(host, data, length, seq)` | Queue a frame. The message `seq` becomes `SENT` once the frame is out. Pass 0 for frames that don't belong to a message |
+| `mesh_host_transmit_now(host, data, length)` | Start transmitting a frame now. `ERROR_INVALID_STATE` while another transmission is ongoing, `ERROR_NOT_ALLOWED` when the frame doesn't fit the duty cycle |
+| `mesh_host_message_transmitted(host, seq, transmitted)` | Report that the frame of message `seq` was transmitted (`SENT`) or failed (`FAILED`) |
+| `mesh_host_schedule_tick(host, delay_ms)` | Ask for an `on_tick()` call after `delay_ms`, for timing finer than the regular tick |
+| `mesh_host_is_transmitting()`, `mesh_host_fits_duty_cycle()`, `mesh_host_get_airtime_ms()` | For scheduling: whether a transmission is ongoing, whether a frame fits the duty cycle now, and the airtime of a frame |
 | `mesh_host_receive_text(host, from, channel, name, text, rssi, snr, sender_time)` | Store an incoming message |
 | `mesh_host_set_delivery(host, seq, delivery)` | Update an outgoing message, e.g. `DELIVERED` when acknowledged, `FAILED` when an acknowledgement times out |
+| `mesh_host_set_retry()`, `mesh_host_set_repeats()` | Show the retry attempt of a message, and how often it was heard repeated |
+| `mesh_host_for_each_contact()` | Visit the saved contacts |
+| `mesh_host_run_file_work(host, work, context)` | Run `work` on the file operations task and wait for it |
 | `mesh_host_node_heard(...)`, `mesh_host_advert_heard(...)` | Update the node list. An advert also shows up as an event in apps |
 | `mesh_host_get_data_path(host, child, path, size)` | A path in the backend's own data folder, e.g. for its identity and channels |
 | `mesh_host_get_node_name(host, name, size)` | The name this node announces |
 | `mesh_host_get_network(host, network)` | The network parameters that the backend runs with: the preset's values with the user's settings applied. The scope is empty for none |
 
+### Transmitting
+
+The backend decides when its frames are sent. It starts a transmission with `mesh_host_transmit_now()`, and the host calls `on_transmit_done()` when it ended. The host refuses frames that exceed the duty cycle of the region. After `MESH_TRANSMIT_CHANNEL_BUSY` the backend tries again after `MESH_CHANNEL_BUSY_RETRY_DELAY_MS`, until `mesh_host_get_channel_busy_limit_ms()` passed, and then gives up with `mesh_host_frame_dropped()`.
+
+A backend without scheduling of its own uses the transmit queue of `<mesh/tx_queue.h>`. It sends frames in order as soon as the radio is free and the duty cycle allows, retries a busy channel, and reports messages with `mesh_host_message_transmitted()`:
+
+- `mesh_tx_queue_create()` in `create()` and `mesh_tx_queue_destroy()` in `destroy()`
+- `mesh_tx_queue_add()` (or `mesh_tx_queue_add_tagged()`) to queue a frame, with 0 as `seq` for frames that don't belong to a message
+- `mesh_tx_queue_pump()` from `on_tick()`, and `mesh_tx_queue_on_transmit_done()` from `on_transmit_done()`
+- `mesh_tx_queue_cancel()` from `cancel_send()`
+
 Guidelines:
 - Allocate the backend state and its containers in PSRAM: `tt::newObject()` and the `tt::std` containers (`TactilityCpp/`).
 - Every outgoing direct message that waits for an acknowledgement should end as `DELIVERED` or `FAILED`.
-- Add the module to `Tactility/CMakeLists.txt`, start it in `InitServices.cpp`, and give it a test target in `Tests/CMakeLists.txt`.
+- Add the module to `Tactility/CMakeLists.txt`, add it to `LATER_MODULES` in `InitModules.cpp` and start it in `InitServices.cpp`, and give it a test target in `Tests/CMakeLists.txt`.
 
 ## Settings
 

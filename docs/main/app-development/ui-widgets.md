@@ -138,7 +138,7 @@ A standard icon button can be an on/off toggle: the theme shows it as "on" while
 
 ```c
 lv_obj_t* toggle = lvgl_icon_button_create(parent);
-lv_obj_add_flag(toggle, LV_OBJ_FLAG_CHECKABLE);
+lv_obj_set_checkable(toggle, true);
 lv_obj_add_event_cb(toggle, on_toggled, LV_EVENT_VALUE_CHANGED, ctx);
 lv_label_set_text(lv_label_create(toggle), LVGL_ICON_SHARED_WIFI);
 ```
@@ -202,7 +202,7 @@ A focus container is transparent and has no padding. The theme only shows a focu
 
 ```c
 lv_obj_t* group = lvgl_focus_container_create(parent);
-lv_obj_add_flag(group, LV_OBJ_FLAG_CLICKABLE);
+lv_obj_set_clickable(group, true);
 lv_obj_add_event_cb(group, on_group_pressed, LV_EVENT_SHORT_CLICKED, ctx);
 ```
 

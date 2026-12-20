@@ -70,9 +70,15 @@ The `compatible` strings connect drivers to devices: a device in the devicetree 
 
 Some hardware can be connected and disconnected while the system runs, like a detachable keyboard or an SD card. Its driver implements `probe`, which checks whether the hardware is present (e.g. by reading a register or a "card detect" pin), and returns `ERROR_NONE` when it is.
 
-The kernel calls `probe` regularly, and starts or stops the device when its presence changes (`device_hotplug_poll_once()`). Such devices get `DEVICE_FLAG_HOTPLUG`. Other parts of the system check whether such a device is usable with `device_is_ready()`.
+At boot, the kernel registers every devicetree device with status `"okay"` with `device_hotplug_register()`. It then calls `probe` of those devices regularly, and starts or stops a device when its presence changes (`device_hotplug_poll_once()`). It polls every 100 ms for the first 2 seconds, and every second after that. A change only takes effect when 2 polls in a row agree. Such devices get `DEVICE_FLAG_HOTPLUG`. Devices with status `"disabled"` are never polled.
+
+A device whose driver has no `probe` is mandatory: the kernel starts it once, and the boot fails when it can't start. Other parts of the system check whether such a device is usable with `device_is_ready()`.
 
 `probe` must be quick, and must not add or remove devices.
+
+## Drivers that are added later
+
+`driver_get_add_count()` counts the drivers that were added since boot. A bus that creates devices at runtime, like a USB host, compares it with the value it saw before, so it can bind its devices to drivers that were added later (e.g. by a module from a package).
 
 ## SPI and other shared buses
 
@@ -96,4 +102,4 @@ Modules usually do this for you: list the drivers in the module's `drivers` arra
 
 ## Writing drivers
 
-The [Driver Development](../driver-development/display.md) section describes specific types of drivers: [Display](../driver-development/display.md), [IO Expander](../driver-development/io-expander.md), [Keyboard](../driver-development/keyboard.md), [Pointer](../driver-development/pointer.md) and [SPI Controller](../driver-development/spi-controller.md).
+The [Driver Development](../driver-development/display.md) section describes specific types of drivers: [Bluetooth LE Peripherals](../driver-development/bluetooth-peripherals.md), [Display](../driver-development/display.md), [HID](../driver-development/hid.md), [IO Expander](../driver-development/io-expander.md), [Keyboard](../driver-development/keyboard.md), [Radio](../driver-development/radio.md), [SPI Controller](../driver-development/spi-controller.md), [Touch](../driver-development/touch.md), [USB Host Devices](../driver-development/usb-host.md) and [Wi-Fi](../driver-development/wifi.md).

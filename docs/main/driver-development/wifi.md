@@ -18,6 +18,8 @@ The drivers in the project are:
 | `wifi_get_station_state()`, `wifi_station_get_ipv4_address()`, `wifi_station_get_target_ssid()`, `wifi_station_get_rssi()` | Read the state of the connection |
 | `wifi_event_subscribe()`, `wifi_event_unsubscribe()`, `wifi_event_poll()` | Receive `WifiEvent`s |
 
+`esp32_wifi` roams by itself. When the signal of the connected access point drops below -70 dBm, it scans for the same SSID and moves to an access point that is at least 8 dB stronger. Subscribers then see the station state change to `WIFI_STATION_STATE_CONNECTION_PENDING` instead of `WIFI_STATION_STATE_DISCONNECTED`, until it is connected again.
+
 ## Access point
 
 The device can be a Wi-Fi network itself. The access point works independently of the station: the radio and the station can be on or off, and both can run at the same time.

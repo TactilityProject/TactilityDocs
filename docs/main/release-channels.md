@@ -41,7 +41,7 @@ The App Hub reads a catalog that belongs to the firmware's own version, not to t
 | A release (`0.8.0`, `2.1.0`) | `apps/stable/<major>/` |
 | A build with a suffix (`-beta.N`, `-dev`, `-snapshot`) | `apps/beta/<major>/` |
 
-`<major>` is the major version, or the major and minor version before 1.0.0 (`apps/stable/0.8/`, `apps/beta/2/`). Develop and Snapshot devices get the apps of Beta, which may not work with the newest changes yet.
+`<major>` is the major version, or the major and minor version before 1.0.0 (`apps/stable/0.8/`, `apps/beta/2/`). Develop and Snapshot devices get the apps of Beta, which may not work with the newest changes yet. After a stable release, `main` moves to the next version (e.g. `0.9.0-dev`), and its catalog (`apps/beta/0.9/`) stays empty until the first beta of that version is published.
 
 Catalogs of older versions stay online, so devices that don't update keep a working App Hub.
 

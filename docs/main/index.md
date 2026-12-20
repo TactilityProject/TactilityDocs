@@ -4,7 +4,9 @@ This is the documentation for [Tactility](https://tactilityproject.org) developm
 
 Tactility is an operating system for devices with a SOC from the ESP32 family.
 
-This website is a programming manual for:
-- Configuring Tactility
-- Developing Tactility itself
+This website covers:
+- Using and configuring Tactility (User Guide)
 - App development
+- Publishing apps (App Hub CDN)
+- Device and driver development
+- Developing Tactility itself

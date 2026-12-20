@@ -112,38 +112,7 @@ It writes `translations/messages.pot` with every `tr()` and `trc()` text of the 
 
 ## For translators
 
-Translators don't need to build an app or write code. A translation is a `.po` file, so any tool that edits PO files works. The tools below are common choices.
-
-### Desktop editors
-
-| Tool | Platforms | Notes |
-|---|---|---|
-| [Poedit](https://poedit.net) | Windows, macOS, Linux | Most popular PO editor. Creates a `.po` file from a `.pot` template and updates it when the template changes. |
-| [Lokalize](https://apps.kde.org/lokalize/) | Linux (KDE), Windows | Translation memory, glossary and spell checking. |
-| [Gtranslator](https://wiki.gnome.org/Apps/Gtranslator) | Linux (GNOME) | Simple editor with translation memory. |
-| [OmegaT](https://omegat.org) | Windows, macOS, Linux | Java-based CAT tool, useful for large projects and shared glossaries. |
-| [VS Code](https://code.visualstudio.com) with a gettext/PO extension | Windows, macOS, Linux | For translators who already use a code editor. |
-| Any text editor | All | A PO file is plain UTF-8 text. Edit the `msgstr` lines by hand. |
-
-### Online platforms
-
-These run in a browser, so they work on every platform, including phones and tablets, and ChromeOS. They import and export PO files.
-
-| Tool | Notes |
-|---|---|
-| [Weblate](https://weblate.org) | Open source. Hosted, or self-hosted. Connects to a Git repository. |
-| [Crowdin](https://crowdin.com) | Free for open source projects. |
-| [Transifex](https://www.transifex.com) | Hosted platform with translation memory. |
-| [POEditor](https://poeditor.com) | Simple hosted editor. |
-
-### Command line tools
-
-| Tool | Platforms | Notes |
-|---|---|---|
-| [GNU gettext](https://www.gnu.org/software/gettext/) (`msgmerge`, `msgfmt`, `msgcat`) | Linux, macOS (Homebrew), Windows (MSYS2 or WSL) | Update a `.po` file from a new `.pot` and validate it with `msgfmt --check`. |
-| [Translate Toolkit](https://toolkit.translatehouse.org) (`pofilter`, `pocount`) | Windows, macOS, Linux (Python) | Checks for mistakes and counts untranslated texts. |
-
-Every platform has at least one editor above. Poedit covers Windows, macOS and Linux, and a browser-based platform covers the rest.
+Translators don't need to build an app or write code. A translation is a `.po` file, so any PO editor works, for example [Poedit](https://poedit.net) (Windows, macOS, Linux), Lokalize or Gtranslator. Online platforms such as [Weblate](https://weblate.org) and [Crowdin](https://crowdin.com) import and export PO files. With [GNU gettext](https://www.gnu.org/software/gettext/), `msgmerge` updates a `.po` file from a new template and `msgfmt --check` validates it.
 
 ### Tips
 
@@ -184,7 +153,13 @@ Tactility's own languages are language packs (see [Configuration](../user-guide/
 
 The firmware also uses `localisation_add_system_catalog()` and `localisation_replace_system_catalog()` for the catalog that every domain falls back to, and `localisation_domain_free_retired()`, which frees a catalog that the last change replaced once its texts can't be in use anymore.
 
-The module is `localisation-module`, so apps need an SDK that includes it. An app that uses it doesn't run on firmware without it.
+The module is `localisation-module`. It is part of the SDK, but apps don't use it by default. Add it to `main/CMakeLists.txt`:
+
+```cmake
+tactility_component_register(SRCS ${SOURCE_FILES} REQUIRES localisation-module)
+```
+
+An app that uses it doesn't run on firmware without it.
 
 ## Translating Tactility
 
