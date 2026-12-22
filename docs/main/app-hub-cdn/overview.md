@@ -23,7 +23,7 @@ For a project with an `Apps/` folder (one folder per app, each with a `manifest.
 
 ## Catalogs
 
-The firmware reads the catalog of its own version, and the publisher picks the catalog from the SDK that the apps were built against: `stable/<major>/` for a release SDK, `beta/<major>/` for a beta SDK, and none for a `-dev` SDK, which is replaced on every merge. See [Release Channels](../release-channels.md#apps) for the catalog that each firmware version reads.
+The firmware reads the catalog of its own branch and version, and the publisher picks the catalog from the SDK that the apps were built against: `stable/<major>/` for a release SDK, `beta/<major>/` for a beta SDK, and `develop/<major>/` for a `-dev` SDK. Pushes to `main` only publish when the project adds it to `publish_branches`. See [Release Channels](../release-channels.md#apps) for the catalog that each firmware version reads.
 
 The official catalogs are at `https://cdn.tactilityproject.org/apps/<channel>/<major>/`. Firmware before 0.8.0 reads `apps/<version>/` (e.g. `apps/0.8.0/`), which is no longer updated.
 

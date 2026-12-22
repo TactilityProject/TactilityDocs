@@ -16,7 +16,7 @@ Input devices are [devices](../kernel-concepts/device.md) of a specific type (`<
 
 `POINTER_TYPE` and the `pointer_*()` functions of `<tactility/drivers/pointer.h>` are deprecated. Use `TOUCH_TYPE` and the `touch_*()` functions.
 
-Find the first started device of a type with `device_get_first_active_by_type()`. It takes a reference, so the device can't be stopped while you use it. Release it with `device_put()` when you're done:
+Find the first started device of a type with `device_get_first_active_by_type()`. It takes a reference, which keeps the pointer valid until you release it with `device_put()`. The device can still stop, e.g. when a USB keyboard is unplugged. Its functions return `ERROR_INVALID_STATE` then:
 
 ```c
 #include <tactility/device.h>
@@ -29,7 +29,7 @@ if (device_get_first_active_by_type(&TOUCH_TYPE, &touch) == ERROR_NONE) {
 }
 ```
 
-A device can have several input devices of the same type, e.g. a built-in keyboard and a USB keyboard. Visit all of them with `device_for_each_of_type()`, and take a reference on each one you keep with `device_get()`. Some devices can be connected and disconnected while your app runs: check `device_is_ready()` before using one.
+A device can have several input devices of the same type, e.g. a built-in keyboard and a USB keyboard. Visit all of them with `device_for_each_of_type()`, and take a reference on each one you keep with `device_get()`. Some devices can be connected and disconnected while your app runs: check `device_is_ready()` before using one, and release the reference when it's `false`. The memory of a device that was unplugged is only freed after that. See [Referencing a device safely](../kernel-concepts/device.md#referencing-a-device-safely).
 
 ## Sharing input with LVGL
 
@@ -138,15 +138,15 @@ A button device sends events with a key code from `<tactility/drivers/input_code
 ```c
 #include <tactility/drivers/button.h>
 
-struct ButtonEventSubscription subscription = {0};
-if (button_subscribe(button, &subscription) == ERROR_NONE) {
+struct EventSubscription* subscription = NULL;
+if (event_subscribe_queue(button_event_channel(), button, NULL, BUTTON_EVENT_QUEUE_CAPACITY, &subscription) == ERROR_NONE) {
     struct ButtonEvent event;
-    while (button_poll(button, &subscription, &event) == ERROR_NONE) {
+    while (event_poll(subscription, NULL, &event, sizeof(event), NULL) == ERROR_NONE) {
         if (event.code == BUTTON_KEY_ENTER && event.value == BUTTON_VALUE_PRESSED) {
             // ...
         }
     }
-    button_unsubscribe(button, &subscription);
+    event_unsubscribe(subscription);
 }
 ```
 

@@ -61,7 +61,9 @@ Surface colours are neutral tones with the hue of the primary colour (`neutral-t
 
 Keep state out of internal RAM. Allocate it with `memory_alloc_with_policy()` and `MEMORY_CAPABILITY_EXTERNAL` (`<tactility/memory.h>`), or `tt::newObject<T>()` in C++. Without PSRAM it falls back to internal RAM. Don't use `static` variables for state of more than about 64 bytes, or for buffers and containers. Long-lived containers use `tt::std::vector`, `tt::std::map`, `tt::std::string` and the others in `TactilityCpp/std/`.
 
-File operations run on the `file_ops` task (`<tactility/file_ops.h>`), because a task with its stack in external RAM can't access files on ESP32.
+File operations run on the `file_ops` task (`<tactility/file_ops.h>`), because a task with its stack in external RAM can't access files on ESP32. `file_ops_run()` runs work there and waits for it.
+
+Work that shouldn't run on the task that requests it, such as starting a device from a timer, goes to the kernel worker with `kernel_worker_queue()` (`<tactility/kernel_worker.h>`). It runs the work one at a time. Its stack is in external RAM, so the work hands file and flash access to `file_ops`.
 
 ## Networking
 

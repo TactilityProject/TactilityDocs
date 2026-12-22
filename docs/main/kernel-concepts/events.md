@@ -28,8 +28,8 @@ task_event_group_construct(&event_group);
 struct AppEventSubscription app_sub = {0};
 check(app_event_subscribe(&app_sub, &event_group) == ERROR_NONE);
 
-struct WifiEventSubscription wifi_sub = {0};
-check(wifi_event_subscribe(wifi_device, &wifi_sub, &event_group) == ERROR_NONE);
+struct EventSubscription* wifi_sub = NULL;
+check(event_subscribe_queue(wifi_event_channel(), wifi_device, &event_group, WIFI_EVENT_QUEUE_CAPACITY, &wifi_sub) == ERROR_NONE);
 
 bool should_close = false;
 while (!should_close) {
@@ -43,12 +43,12 @@ while (!should_close) {
     }
 
     struct WifiEvent wifi_event;
-    while (wifi_event_poll(&wifi_sub, &wifi_event) == ERROR_NONE) {
+    while (event_poll(wifi_sub, NULL, &wifi_event, sizeof(wifi_event), NULL) == ERROR_NONE) {
         // Handle the Wi-Fi event on our own task
     }
 }
 
-wifi_event_unsubscribe(wifi_device, &wifi_sub);
+event_unsubscribe(wifi_sub);
 check(app_event_unsubscribe(&app_sub) == ERROR_NONE);
 task_event_group_destruct(&event_group);
 ```
@@ -59,28 +59,80 @@ This way:
 - Your code runs on your task, with the stack size you chose, and can block, allocate, log and take locks.
 - Unsubscribing removes the queue: no event arrives afterwards.
 
-The subscription structs are owned by the caller, and need no heap allocation. They must stay alive, at the same address, until they're unsubscribed.
+The kernel allocates the subscriptions of event channels. The structs of the other subscriptions (e.g. `struct AppEventSubscription`) are owned by the caller, and must stay alive, at the same address, until they're unsubscribed.
 
 ### Event sources
 
 | Events | Subscribe | Poll |
 |---|---|---|
 | App lifecycle and results | `app_event_subscribe()` | `app_event_poll()` |
-| System events (e.g. time changed), see [System events](#system-events) | `system_event_subscribe()` | `system_event_poll()` |
-| Wi-Fi | `wifi_event_subscribe()` | `wifi_event_poll()` |
-| Bluetooth | `bluetooth_event_subscribe()` | `bluetooth_event_poll()` |
+| Event channels of the kernel: system, device, driver, Wi-Fi, Bluetooth, input and radio events, see [Event channels](#event-channels) | `event_subscribe_queue()` | `event_poll()` |
 | App streams (another app's output) | `app_stream_subscribe()` | `app_stream_read()` |
 
 ### Queue sizes
 
-Each subscription has a small queue: 4 events for Wi-Fi and app events, 8 for Bluetooth. When a subscriber doesn't keep up, new events for it are dropped. So:
+Each subscription has a small queue. For event channels you choose its depth, and headers define one that suits most subscribers, e.g. `WIFI_EVENT_QUEUE_CAPACITY`. When a subscriber doesn't keep up, events for it are dropped. So:
 - Drain every subscription completely after each wake-up: one wake-up can mean several events.
 - Don't do slow work between waking up and polling. Poll first, then process.
 - Don't rely on getting every intermediate state: read the current state from the source when you need it to be accurate.
 
+## Event channels
+
+An event channel (`<tactility/event.h>`) carries the events of one kind, e.g. one type of system event. A channel takes two kinds of subscriptions, and both return a handle (`struct EventSubscription*`) that the kernel allocates:
+
+- `event_subscribe_queue()` copies each event into a queue of the depth that you choose, and signals a bit of your `TaskEventGroup`. Read the events with `event_poll()`. When the queue is full, the oldest event is dropped, and `event_take_lost()` returns `true` once. A depth of 1 keeps only the latest event. The event group can be `NULL` when you only poll, e.g. in a game loop.
+- `event_subscribe_callback()` calls a function on the task that emits the event, before `event_emit()` returns. Use it only when every single event matters before the emitter continues, e.g. to prepare hardware for a sleep.
+
+Both take a source to filter on (e.g. a device), or `NULL` for the events of all sources.
+
+```c
+struct EventSubscription* network_sub = NULL;
+check(event_subscribe_queue(system_event_channel(KERNEL_EVENT_NETWORK_CONNECTED), NULL, &event_group, 1, &network_sub) == ERROR_NONE);
+
+// After a wake-up
+struct NetworkConnectedEvent connected;
+while (event_poll(network_sub, NULL, &connected, sizeof(connected), NULL) == ERROR_NONE) {
+    // The network connected
+}
+
+event_unsubscribe(network_sub);
+```
+
+`event_unsubscribe()` waits until no other task runs the callback of the subscription, so the context can be freed as soon as it returns. A callback can unsubscribe itself: it doesn't wait for the call that it is in. It can also unsubscribe another callback of the same event, which then isn't called anymore. Don't wait in a callback for a task that unsubscribes it, or both wait forever.
+
+A component that emits events defines a channel statically with a name and the size of its largest event, and calls `event_emit()`:
+
+```c
+static struct EventChannel key_channel = { .name = "keys", .max_size = sizeof(struct KeyEvent), .internal = NULL };
+
+event_emit(&key_channel, device, &key_event, sizeof(key_event));
+```
+
+### Channels of devices
+
+The source of these events is the device. A subscription can be made before the device starts, and stays valid when it stops and starts again.
+
+| Channel | Event |
+|---|---|
+| `wifi_event_channel()` | `struct WifiEvent` |
+| `bluetooth_event_channel()` | `struct BtEvent`, except `BT_EVENT_PEER_FOUND` |
+| `bluetooth_peer_found_event_channel()` | `struct BtPeerRecord`, for each peer that a scan finds |
+| `keyboard_event_channel()` | `struct KeyboardKeyData`. Poll with `keyboard_poll_event()`, which also reads keyboards that don't push their keys |
+| `button_event_channel()` | `struct ButtonEvent` |
+| `gamepad_event_channel()` | `struct GamepadEvent`, for buttons and hats |
+| `gamepad_axes_event_channel()` | `struct GamepadAxesEvent`, with all axes. A depth of 1 gives the latest values |
+| `radio_state_event_channel()`, `radio_rx_event_channel()`, `radio_tx_event_channel()` | `struct RadioStateEvent`, `struct RadioRxEvent`, `struct RadioTxEvent` |
+| `usb_midi_event_channel()` | `struct UsbMidiEvent` |
+
+Scan results and axes have their own channels because they come often: they can't push other events out of a queue. The order between two channels isn't kept, so read the found peers when you handle `BT_EVENT_SCAN_FINISHED`.
+
+Callbacks on these channels run on the task of the driver. They must not block or call the device.
+
+The older functions per device type, such as `wifi_event_subscribe()`, `bluetooth_event_subscribe()`, `keyboard_subscribe()` and `gamepad_subscribe()`, are deprecated. They still work, on the same channels.
+
 ## System events
 
-System events (`<tactility/system_event.h>`) are emitted by the kernel and the system for changes that concern everyone:
+System events (`<tactility/system_event.h>`) are emitted by the kernel and the system for changes that concern everyone. Each type has its own channel, `system_event_channel(type)`, and `system_event_emit()` emits on it. The source of a system event is `NULL`.
 
 | Event | Data |
 |---|---|
@@ -96,40 +148,19 @@ System events (`<tactility/system_event.h>`) are emitted by the kernel and the s
 | `KERNEL_EVENT_POWER_PREPARE` | `struct PowerEvent`, see [Power](power.md#events) |
 | `KERNEL_EVENT_POWER_RESUMED` | `struct PowerEvent`, see [Power](power.md#events) |
 
-A system event subscription works differently from the other sources:
-
-- It is for one event type. Set `sub.event.type` before `system_event_subscribe()`.
-- It holds only the latest event, not a queue. When an event is emitted twice between two polls, only the last one is seen.
-- `system_event_poll(&sub)` returns `ERROR_NONE` when a new event arrived. Read its data from `sub.event`, or copy it with `system_event_get_data()`.
-
-```c
-struct SystemEventSubscription network_sub = {0};
-network_sub.event.type = KERNEL_EVENT_NETWORK_CONNECTED;
-check(system_event_subscribe(&network_sub, &event_group) == ERROR_NONE);
-
-// After a wake-up
-if (system_event_poll(&network_sub) == ERROR_NONE) {
-    // The network connected
-}
-
-system_event_unsubscribe(&network_sub);
-```
-
-`system_event_emit()` emits an event. It calls the callbacks of `system_event_callback_add()` on the caller's task before it returns, so use a callback only when every single event matters.
+`system_event_callback_add()`, `system_event_subscribe()`, `system_event_poll()`, `system_event_get_data()` and the functions that remove their subscriptions are deprecated. They still work, on the same channels.
 
 ## When callbacks are still used
 
-Some APIs still take a callback, where nothing else is practical: LVGL's widget events (which run on the LVGL task, with the LVGL lock held), interrupt handlers, timers and some legacy APIs (e.g. `system_event_callback_add()`). When you write one:
+Some APIs still take a callback, where nothing else is practical: LVGL's widget events (which run on the LVGL task, with the LVGL lock held), interrupt handlers, timers and callback subscriptions of event channels. When you write one:
 - Keep it short, and use little stack.
 - Don't block, and don't take locks that might be held while the emitter waits for you.
 - Hand the actual work over to your own task: set a bit in a `TaskEventGroup` (`task_event_group_signal()` is interrupt-safe) or queue a message, and let the task do the rest.
 
 ## When you emit events
 
-When you write a component that others need to hear from (a driver, a service), offer a subscription instead of a callback:
+When you write a component that others need to hear from (a driver, a service), emit its events on an [event channel](#event-channels). Drivers use the function of their device type, e.g. `wifi_event_emit()`, `bluetooth_event_emit()` or `keyboard_emit_key()`. Components that keep their own subscriber list follow these rules:
 - Claim a bit for each subscription with `task_event_group_claim_bit()`, and release it with `task_event_group_release_bit()` when it unsubscribes.
 - Queue events per subscriber by value, and signal the subscriber's bit with `task_event_group_signal()`.
 - Never wait for a subscriber: when its queue is full, drop the event for that subscriber.
 - Protect the subscriber list with a mutex, but never call into subscriber code while holding it.
-
-`wifi_event_*()` in `TactilityKernel` is a complete example.

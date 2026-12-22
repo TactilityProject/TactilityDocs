@@ -7,8 +7,8 @@ Tactility moved to [release channels](../release-channels.md) with version 0.8.0
 | | Before | Now |
 |---|---|---|
 | Catalog folder | `apps/<sdk version>/` (e.g. `apps/0.8.0/`) | `apps/<channel>/<major>/` (e.g. `apps/beta/0.8/`) |
-| What publishes | Pushes to `main` (`publish_ref`) | Pushes to `beta` and `stable` (`publish_branches`) |
-| Which SDK publishes | Any, the suffix was dropped | Only release and beta SDKs. Apps built against a `-dev` SDK are never published. |
+| What publishes | Pushes to `main` (`publish_ref`) | Pushes to `beta` and `stable` (`publish_branches`), and `main` when you add it |
+| Which SDK publishes | Any, the suffix was dropped | Release, beta and `-dev` SDKs, each to its own catalog |
 | SDK version | `target.sdk` in every manifest | `sdk.version` in `tactility.properties`, with the suffix of the branch (optional) |
 
 The catalog follows from the SDK the apps were built against, see [Catalogs](overview.md#catalogs) and [Release Channels](../release-channels.md#apps).
@@ -22,7 +22,7 @@ A project that wasn't upgraded still builds on `main`, but doesn't publish.
 ## Choose a setup
 
 - **Channels (recommended):** the branches `main`, `beta` and `stable`, like the firmware and TactilityApps. Your apps are on Beta before a release reaches Stable, and you can adapt them to breaking changes in time.
-- **One branch:** keep `target.sdk` in the manifests and publish from `main`. Only set `target.sdk` to a release or beta SDK (`0.8.0` or `0.8.0-beta.2`), never to `-dev`. The catalog follows from that version.
+- **One branch:** keep `target.sdk` in the manifests and publish from `main`. Only set `target.sdk` to a release or beta SDK (`0.8.0` or `0.8.0-beta.2`): with `-dev`, only Develop devices see the apps. The catalog follows from that version.
 
 ## Upgrade with channels
 
@@ -112,7 +112,7 @@ The rest of the workflow stays the same.
 
 Pull requests build against the SDK of the branch they target. Pushes to `beta` and `stable` publish, other branches only build.
 
-Merge this into `main`. The run should log `SDK 0.8.0-dev (channel develop)`, build every app, log "Catalog: none" in the Bundle job and skip the publish jobs.
+Merge this into `main`. The run should log `SDK 0.8.0-dev (channel develop)`, build every app, log "Catalog: develop/0.8" in the Bundle job and skip the publish jobs.
 
 ### 5. Create the branches
 
@@ -125,7 +125,7 @@ Merge this into `main`. The run should log `SDK 0.8.0-dev (channel develop)`, bu
 
 - Make changes on `main`, and promote `main` to `beta` and `beta` to `stable` with merge commits, like the firmware.
 - Merge fixes on `beta` or `stable` down right away. On a `version.code` conflict, keep the higher one.
-- After a stable release of the firmware, set `sdk.version` on `main` to the next version, like `version.txt` of the firmware.
+- When `version.txt` of the firmware moves to the next version on its `main`, set `sdk.version` on your `main` too, once the CDN has the `-dev` SDK of that version.
 
 ## Upgrade with one branch
 

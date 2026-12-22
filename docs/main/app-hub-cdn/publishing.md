@@ -36,7 +36,7 @@ jobs:
     secrets: inherit        # S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, only for s3 or both
 ```
 
-Pull requests build the apps and check their versions. Pushes to `beta` and `stable` also publish, to the catalog of the SDK they were built against (see [Catalogs](overview.md#catalogs)). `main` only builds.
+Pull requests build the apps and check their versions. Pushes to `beta` and `stable` also publish, to the catalog of the SDK they were built against (see [Catalogs](overview.md#catalogs)). `main` only builds by default. Add it to `publish_branches` to publish apps for Develop devices to `develop/<major>/`. The `-dev` SDK is replaced on every merge into the firmware, so build those apps again after a breaking change.
 
 The SDK of apps without `target.sdk` is `sdk.version` of `tactility.properties` with the suffix of the branch: the branch that is pushed, or the branch that a pull request targets. `beta` builds against the newest beta SDK of the version, `stable` against the release, other branches against the `-dev` SDK. The workflow resolves it once with `tt sdk` and passes it to every build as `TT_SDK_CHANNEL`.
 

@@ -269,4 +269,4 @@ if (mesh_get_telemetry(&node_address, &telemetry) == ERROR_NONE) {
 
 ## Raw frames
 
-To use protocol features that the API doesn't cover, `mesh_raw_send(backend, data, length)` sends a protocol-specific frame, when that protocol is active. Received frames are available as raw radio packets through `radio_rx_event_subscribe()` on the radio device (see the [Radio](../driver-development/radio.md) driver page).
+To use protocol features that the API doesn't cover, `mesh_raw_send(backend, data, length)` sends a protocol-specific frame, when that protocol is active. Received frames are available as raw radio packets through `radio_rx_event_channel()`, with the radio device as source (see the [Radio](../driver-development/radio.md) driver page).

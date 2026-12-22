@@ -79,6 +79,8 @@ The modules of a package are loaded:
 
 A package that isn't compatible with the device (`requires.device.id`, `requires.ram`) is installed, but its modules aren't loaded.
 
+Modules use the structs of the kernel and of other modules, so they only load when the package was built for the SDK version of the firmware (see [Compatibility](../release-channels.md#compatibility)). An install of a package with modules for another SDK version, or with an empty `target.sdk`, fails, and an installed version of the package stays. A package that is already installed, e.g. before a firmware update, stays installed without its modules. Its apps don't start: the Launcher shows them greyed out with a warning badge, and App Details tells why the modules weren't loaded. Update the package in the App Hub.
+
 In [safe mode](../user-guide/safe-mode.md), the modules of packages aren't loaded, also not when a package is installed. They load at the next normal boot.
 
 A module that turns on a radio or starts other external code at boot must check `safe_mode_is_active()` (`<tactility/safe_mode.h>`) and skip that work in safe mode.

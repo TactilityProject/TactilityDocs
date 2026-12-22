@@ -16,7 +16,7 @@ The drivers in the project are:
 | `wifi_scan()`, `wifi_is_scanning()`, `wifi_get_scan_results()` | Scan for access points |
 | `wifi_station_connect()`, `wifi_station_disconnect()` | Connect to an access point |
 | `wifi_get_station_state()`, `wifi_station_get_ipv4_address()`, `wifi_station_get_target_ssid()`, `wifi_station_get_rssi()` | Read the state of the connection |
-| `wifi_event_subscribe()`, `wifi_event_unsubscribe()`, `wifi_event_poll()` | Receive `WifiEvent`s |
+| `wifi_event_channel()` | Receive `WifiEvent`s, see [Event channels](../kernel-concepts/events.md#event-channels) |
 
 `esp32_wifi` roams by itself. When the signal of the connected access point drops below -70 dBm, it scans for the same SSID and moves to an access point that is at least 8 dB stronger. Subscribers then see the station state change to `WIFI_STATION_STATE_CONNECTION_PENDING` instead of `WIFI_STATION_STATE_DISCONNECTED`, until it is connected again.
 
@@ -56,4 +56,4 @@ The access point shares the radio with the station, ESP-NOW and other users thro
 
 ## Implementing the API
 
-A new driver sets the members of `struct WifiApi` it supports and leaves the optional ones out: `get_firmware_ops` and the three `access_point_*` members. Queue every `WifiEvent` for each subscriber, like `esp32_wifi` and `mock_wifi` do, so that `wifi_event_poll()` sees the events.
+A new driver sets the members of `struct WifiApi` it supports and leaves the optional ones out: `get_firmware_ops` and the three `access_point_*` members. Report every `WifiEvent` with `wifi_event_emit()`, like `esp32_wifi` and `mock_wifi` do. Don't hold a lock that a subscriber could need.

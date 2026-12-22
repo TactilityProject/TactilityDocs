@@ -25,7 +25,7 @@ If you still use `tactility.py`: run `python tactility.py updateself`, then run 
 1. `tt` picks the SDK version, in this order:
    1. `target.sdk` from `manifest.properties` in the current folder, or else from the first `Apps/*/manifest.properties` or `apps/*/manifest.properties`. A manifest without `target.sdk` takes `sdk.version` of `tactility.properties` in its folder or a parent folder, with the suffix of the git branch (see [SDK version of a project](#sdk-version-of-a-project)). A project always decides: when one is found, the other sources are not read or asked.
    2. The version that you set with `tt sdk <version>`, stored in `.tactility/sdk_version` in the current folder.
-   3. The Tactility version of the device that you set with `tt host`. `tt` asks the device for it (see [Choosing the device](tt.md#choosing-the-device)).
+   3. The Tactility version of the device that you set with `tt host`. `tt` asks the device for it (see [Choosing the device](tt.md#choosing-the-device)). For a `-snapshot` build, it uses the `-dev` SDK of that version.
    4. A question for the SDK version. The answer is stored in `.tactility/sdk_version`, so it's asked once per folder.
 2. It downloads that SDK version's tools, and the SDK for each of the manifest's `target.platforms` (every platform of the SDK for `target.platforms=all`), into `~/.tactility/sdk/<version>/`. This only happens once per version.
 3. It runs the command with that version's tools.

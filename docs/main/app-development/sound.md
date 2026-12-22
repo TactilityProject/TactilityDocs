@@ -32,6 +32,10 @@ sound_for_each_device(AUDIO_CODEC_DIR_OUTPUT, NULL, print_device);
 
 // The device that the audio stream uses now
 struct Device* active = sound_get_active_device(AUDIO_CODEC_DIR_OUTPUT);
+if (active != NULL) {
+    printf("Active: %s\n", active->name);
+    device_put(active);
+}
 ```
 
 - `sound_get_default_device()` and `sound_set_default_device()` read and set the device that is used for a direction while it's connected, by name. An empty name picks a device automatically. Setting it saves it, and the audio stream switches to it right away. An open stream of that direction is closed then.
@@ -84,4 +88,4 @@ if (stream != NULL && audio_stream_open_output(stream, &config, &handle) == ERRO
 
 ## Audio stream functions
 
-`audio_stream_get_codec()` returns the device that is used for a direction, and `audio_stream_set_preferred_codec()` sets the device that is used while it's started. The sound module calls the latter: apps use `sound_set_default_device()`, which also saves the choice.
+`audio_stream_get_codec()` returns the device that is used for a direction. Release it with `device_put()`. `audio_stream_set_preferred_codec()` sets the device that is used while it's started. The sound module calls the latter: apps use `sound_set_default_device()`, which also saves the choice.

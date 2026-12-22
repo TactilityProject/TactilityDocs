@@ -50,6 +50,21 @@ skinparam padding 2
 @enduml
 ```
 
+While a device moves between these steps, it is in one of these states: Constructed, Added, Starting, Started, Stopping and Removing. Starting, Stopping and Removing only last while `device_start()`, `device_stop()` or `device_remove()` runs. When one of them fails, the device goes back to the state before it. `device_is_added()` is true from Added to Stopping, and `device_is_ready()` in Started and Stopping.
+
+A call in the wrong state returns an error and changes nothing:
+
+| State | `device_add()` | `device_start()` | `device_stop()` | `device_remove()` | `device_destruct()` |
+|---|---|---|---|---|---|
+| Constructed | `ERROR_NONE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` | `ERROR_NONE` |
+| Added | `ERROR_INVALID_STATE` | `ERROR_NONE` | `ERROR_NONE` | `ERROR_NONE` | `ERROR_INVALID_STATE` |
+| Starting | `ERROR_INVALID_STATE` | `ERROR_RESOURCE_BUSY` | `ERROR_NONE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` |
+| Started | `ERROR_INVALID_STATE` | `ERROR_NONE` | `ERROR_NONE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` |
+| Stopping | `ERROR_INVALID_STATE` | `ERROR_NONE` | `ERROR_RESOURCE_BUSY` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` |
+| Removing | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` | `ERROR_INVALID_STATE` |
+
+The errors that the steps themselves return, such as a driver that fails to start, are described in `tactility/device.h`.
+
 The code could look like this:
 
 ```c
@@ -70,6 +85,11 @@ check(device_destruct(&i2c_internal) == ERROR_NONE);
 
 `device_construct_add_start(device, compatible)` does the first steps in one call: it constructs the device, finds the driver with that `compatible` string, adds the device and starts it. `device_construct_add()` does the same without starting it.
 
+Drivers that create devices themselves use one of these functions, which take the parent and the driver:
+
+- `device_construct_add_start_child()` does the same steps for a `Device` that the caller owns, and sets the driver data before the device starts.
+- `device_create_child()` also allocates the `Device`, with `device_create()`. Release it with `device_destroy_child()`. See [Devices that appear while the system runs](#devices-that-appear-while-the-system-runs).
+
 ## Finding devices by type
 
 A driver sets a `device_type` (e.g. `&DISPLAY_TYPE`), so the devices it creates can be found by their type. A `struct DeviceType` only has a name: code compares the pointer.
@@ -82,39 +102,95 @@ A driver sets a `device_type` (e.g. `&DISPLAY_TYPE`), so the devices it creates 
 
 `device_for_each()` and `device_for_each_child()` visit all devices, or the children of one device.
 
+These functions visit a snapshot that holds a reference to each device, and call the callback without holding a lock. The callback can add, remove, look up, start and stop devices. A device that was removed after the snapshot was taken is skipped.
+
 ## Listening to devices
 
-`device_listener_add()` (`tactility/device_listener.h`) registers a callback that gets `DEVICE_EVENT_STARTED`, `DEVICE_EVENT_STOPPING`, `DEVICE_EVENT_STOPPED` and `DEVICE_EVENT_REMOVED` for every device. `device_listener_remove()` removes it, and matches on both the callback and the context.
+`device_event_channel()` (`tactility/device_event.h`) is an [event channel](events.md#event-channels) with `DEVICE_EVENT_STARTED`, `DEVICE_EVENT_STOPPING`, `DEVICE_EVENT_STOPPED` and `DEVICE_EVENT_REMOVED` of every device. The data is a `struct DeviceEventInfo`. The source is the device, so you can subscribe to the events of one device.
+
+```c
+static void on_device_event(const void* source, const void* data, size_t size, void* context) {
+    const struct DeviceEventInfo* info = data;
+    if (info->event == DEVICE_EVENT_STARTED && device_get_type(info->device) == &KEYBOARD_TYPE) {
+        // A keyboard started
+    }
+}
+
+struct EventSubscription* subscription = NULL;
+error_t error = event_subscribe_callback(device_event_channel(), NULL, on_device_event, NULL, &subscription);
+
+// When you're done
+event_unsubscribe(subscription);
+```
+
+Use a callback, not a queue: the event holds no reference to the device, so the device can be gone when you read the event from a queue. The callback runs on the task that starts, stops or removes the device, which waits for it.
+
+`event_unsubscribe()` waits for a callback that is running. Don't call it while you hold a lock that the callback takes, such as the LVGL lock.
+
+`device_listener_add()` and `device_listener_remove()` are deprecated. They still work, on the same channel, until they are removed.
+
+When a device fails to stop after `DEVICE_EVENT_STOPPING`, subscribers get `DEVICE_EVENT_STOP_FAILED`. The device still runs then, so a subscriber that let go of it can use it again.
 
 ## Locking
 
-`device_lock()`, `device_try_lock()` and `device_unlock()` give exclusive access to a device. `device_start()` and `device_stop()` hold the device's lock while they run, so `start_device` and `stop_device` must not lock, reference, start or stop their own device.
+`device_lock()`, `device_try_lock()` and `device_unlock()` give exclusive access to a device. The lock isn't recursive, and the kernel takes it too: while you hold it, don't call device functions on the same device (such as `device_get()`, `device_put()`, `device_start()` or `device_stop()`), and don't add or remove its children. Keep it to the driver's own work, e.g. a sequence of bus transfers that must not interleave.
+
+The kernel never holds the lock while driver code or event callbacks run. `device_start()` and `device_stop()` run `start_device` and `stop_device` without it, so these can add, start, stop and remove child devices. Starting or stopping their own device from there fails with `ERROR_RESOURCE_BUSY`. `probe` never runs at the same time as `start_device` or `stop_device`: a start or stop waits for a probe that is in progress.
 
 ## Referencing a device safely
 
-Looking up a device only returns a pointer - nothing stops another thread from calling `device_stop()` on it right after, freeing the driver's private data before you get a chance to use it.
+A device can disappear while you use it, e.g. when a USB keyboard is unplugged. A reference keeps the device's memory valid: `device_destruct()` fails with `ERROR_RESOURCE_BUSY` until every reference is released, and a device from `device_create()` is only freed by the last `device_put()`. Hold one for as long as you use a device or keep a pointer to it.
 
-For any lookup that isn't immediately followed by a single, same-thread use, take a reference instead of a bare pointer:
+The lookup functions return a device with a reference:
 
 ```c
-Device* device;
+struct Device* device;
 if (device_get_by_name("i2c_internal", &device) == ERROR_NONE) {
-    // device is guaranteed valid and started until device_put()
     some_api_call(device);
     device_put(device);
 }
 ```
 
-`device_get_by_name()` (and `device_get_first_by_type()`, `device_get_first_active_by_type()`, `device_get_first_by_compatible()`) look up and reference a device atomically, so a device that's concurrently torn down is either not found or safely referenced, never a dangling pointer. `device_get_by_name()` and `device_get_first_by_compatible()` return `ERROR_INVALID_STATE` for a device that isn't started, while `device_get_first_by_type()` also returns devices that aren't started. While any reference is outstanding, `device_stop()` fails fast with `ERROR_RESOURCE_BUSY` instead of tearing down the driver's data underneath you.
+The pointers that `device_for_each()`, `device_for_each_of_type()` and `device_for_each_child()` pass are only valid during the callback. Call `device_get()` in the callback to use a device afterwards, and `device_put()` when you're done.
 
-If you already hold a trusted `Device*` (e.g. a static devicetree pointer captured once at bind time) and just need to bracket a single operation, use the lower-level pair directly:
+A reference doesn't keep the device running. `device_stop()` waits up to a second for calls into the driver that are in progress, and calls after that fail with `ERROR_INVALID_STATE`. Check the result of the functions that you call.
+
+Release a reference that you keep when the device stops, e.g. in a [device event callback](#listening-to-devices). The memory of the device can't be freed before that. When you only need to find the device again later, keep its name instead.
+
+## Devices that appear while the system runs
+
+Devices of USB, Bluetooth and other buses come and go while the system runs. `device_create()` allocates such a device, with a copy of its name and configuration, so the caller can free its own buffers. The device holds a reference to its parent until it's freed.
 
 ```c
-if (device_get(device) == ERROR_NONE) {
-    some_api_call(device);
-    device_put(device);
+struct Device* device;
+if (device_create(parent, "usb_keyboard0", &config, sizeof(config), &device) == ERROR_NONE) {
+    device_set_driver(device, driver);
+    if (device_add(device) != ERROR_NONE || device_start(device) != ERROR_NONE) {
+        device_destroy(device);
+    }
 }
+
+// When the hardware disappears
+device_destroy(device);
 ```
+
+`device_create()` returns the first reference to the device. `device_destroy()` stops and removes the device and releases that reference. The device is freed by the last `device_put()`, so code that still holds a reference can finish safely: the device is removed, and calls into it fail with `ERROR_INVALID_STATE`. When `device_destroy()` fails, e.g. because the driver can't stop yet, call it again later: it continues with the steps that are left. Release the reference only with `device_destroy()`, or the device is never freed.
+
+The configuration of a device can point to memory of the code that created it, such as the transport of a bus. That memory must stay valid until the device is freed, also when the transport is done with the hardware. Free it in a release function, which the last `device_put()` calls:
+
+```c
+static void release_peer(void* context) {
+    free(context);
+}
+
+device_set_release(device, release_peer, peer);
+```
+
+The release function runs on the task of the last `device_put()`, so it must not block or do file operations. A transport that still needs its memory after the removal uses `device_stop_remove()`, which stops and removes the device but keeps the reference, and releases that reference with `device_put()` when it's done. Its functions check that the hardware is still connected, because code that holds a reference can call them after the removal.
+
+## Removing a device
+
+Code that owns the memory of a device removes it with `device_stop_remove_destruct()`. It fails with `ERROR_RESOURCE_BUSY` while the device is in use. Keep the memory of the device then, and call the function again later: it continues with the steps that are left. Devices from `device_create()` use `device_destroy()` instead: `device_destruct()` refuses them.
 
 ## Devicetree
 

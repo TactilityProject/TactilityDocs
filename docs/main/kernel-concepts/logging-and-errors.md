@@ -74,6 +74,7 @@ Common values:
 | `ERROR_NOT_EMPTY` | A folder or container isn't empty |
 | `ERROR_MISSING_PARAMETER` | A required parameter is missing |
 | `ERROR_ISR_STATUS` | The function was called from an interrupt, where it can't run |
+| `ERROR_PROBE_DEFER` | A device needs another device that hasn't started yet. Its start is tried again later (see [Driver](driver.md#starting-and-stopping-devices)) |
 | `ERROR_UNDEFINED` | An error without a more specific code |
 
 `error_to_string()` turns an error into readable text for logging.

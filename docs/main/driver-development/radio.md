@@ -120,7 +120,7 @@ Radios usually share an SPI bus with a display or an SD card. Lock the bus for e
 A driver doesn't need to implement these, as the kernel wrappers in `radio.cpp` take care of them:
 - **Regulatory region:** ESP-NOW is exempt, as the Wi-Fi stack enforces the limits of its country. For other radios, `radio_set_region()` makes `radio_set_parameter()` reject frequencies and power outside the region, and `radio_set_enabled()` reject a configuration that doesn't fit a band. Both return `ERROR_OUT_OF_RANGE`.
 - **Ownership:** `radio_acquire()`, `radio_release()` and `radio_get_owner()` let consumers claim a radio. The claim is advisory, and doesn't affect RX subscriptions.
-- **Event subscriptions:** consumers subscribe with `radio_state_event_subscribe()`, `radio_rx_event_subscribe()` and `radio_tx_event_subscribe()`. The driver only emits.
+- **Event subscriptions:** consumers subscribe to `radio_state_event_channel()`, `radio_rx_event_channel()` and `radio_tx_event_channel()` (see [Event channels](../kernel-concepts/events.md#event-channels)). The driver only emits.
 
 ## Hotplug and add-on modules
 

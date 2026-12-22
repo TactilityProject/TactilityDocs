@@ -108,6 +108,18 @@ On devices with Wi-Fi, `wifi` controls the Wi-Fi connection:
 | `wifi saved` | List the saved networks |
 | `wifi forget -s <ssid>` | Remove a saved network |
 
+On devices with Bluetooth, `bt` controls Bluetooth, like the **Bluetooth** settings app. Addresses are written as `aa:bb:cc:dd:ee:ff`:
+
+| Command | Purpose |
+|---|---|
+| `bt status` | Show the radio state, the device name, and the connected devices |
+| `bt radio on`, `bt radio off` | Turn the Bluetooth radio on or off |
+| `bt scan` | List the nearby devices. Paired devices are marked with `*` |
+| `bt paired` | List the paired devices |
+| `bt connect <address>` | Connect to a device. A new device is paired when it connects |
+| `bt disconnect <address>` | Disconnect from a device |
+| `bt forget <address>` | Unpair a device |
+
 On devices with mesh networking support, `mesh` controls the mesh network, like the **Mesh Settings** app:
 
 | Command | Purpose |

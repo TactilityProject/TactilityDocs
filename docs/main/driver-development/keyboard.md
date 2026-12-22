@@ -65,7 +65,7 @@ There are two ways to deliver events:
 - **Polled:** implement `read_key()`. The LVGL bridge calls it on every input poll, on the LVGL task. Keep it fast, and queue events in the driver (e.g. from a scan task or an interrupt) so that none are lost between polls.
 - **Pushed:** for hardware that delivers events on its own task, call `keyboard_emit_key(device, data)` for every event, and leave `read_key` `NULL`. `keyboard_emit_key()` takes a mutex, so call it from a task, not from an interrupt.
 
-Either way, other parts of the system can receive the events through `keyboard_subscribe()`.
+Either way, other parts of the system can receive the events through `keyboard_event_channel()` and `keyboard_poll_event()` (see [Event channels](../kernel-concepts/events.md#event-channels)).
 
 ## Hotplug
 

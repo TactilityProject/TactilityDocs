@@ -67,13 +67,19 @@ struct PowerEvent {
 A driver that changes its hardware on `KERNEL_EVENT_POWER_PREPARE` restores it on `KERNEL_EVENT_POWER_RESUMED`. Both events carry the action, so a driver can act on the ones it cares about only:
 
 ```c
-static void on_power_prepare(struct SystemEvent* event, void* context) {
-    const struct PowerEvent* power = (const struct PowerEvent*)event->data;
+static void on_power_prepare(const void* source, const void* data, size_t size, void* context) {
+    const struct PowerEvent* power = (const struct PowerEvent*)data;
     if (power->action != POWER_ACTION_DEEP_SLEEP) {
         return;
     }
     // Put the panel to sleep
 }
+
+// In start_device(), with the subscription kept in the driver data
+event_subscribe_callback(system_event_channel(KERNEL_EVENT_POWER_PREPARE), NULL, on_power_prepare, device, &internal->power_prepare_subscription);
+
+// In stop_device()
+event_unsubscribe(internal->power_prepare_subscription);
 ```
 
 No events are emitted when the action isn't supported. When the prepare event can't be delivered, the action is cancelled: drivers that didn't get to prepare must not lose power.

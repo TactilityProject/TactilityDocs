@@ -12,9 +12,9 @@ Tactility releases consist of firmware for every supported device, TactilitySDKs
 | Push to `beta` | `0.8.0-beta.N`, one more than the highest existing `v0.8.0-beta.*` tag | `v0.8.0-beta.N` |
 | Push to `main` | `0.8.0-dev` | none |
 | Pull request | `0.8.0-snapshot` | none |
-| Local build | `0.8.0-dev` | none |
+| Local build | `0.8.0-snapshot` | none |
 
-CI writes the version to `build-version.txt` and the source of the build (`stable`, `beta`, `main` or `pr/<number>`) to `build-source.txt`. Both are gitignored. Without them, a build is local: version `<version.txt>-dev`, source `local` (`Buildscripts/build_version.py`). The version ends up in:
+CI writes the version to `build-version.txt`, the source of the build (`stable`, `beta`, `main` or `pr/<number>`) to `build-source.txt` and its [app catalog](../release-channels.md#apps) (`develop`, `beta` or `stable`) to `build-catalog.txt`. They are gitignored. Without them, a build is local: version `<version.txt>-snapshot`, source `local`, and the app catalog of the branch that your git branch started from: `main`, `beta` or `stable` (`Buildscripts/build_version.py`). To use another catalog, write its name to `build-catalog.txt`, e.g. for a branch from `main` that you'll merge into `beta`. An SDK that you build locally has version `<version.txt>-dev`. The version ends up in:
 - the firmware, shown in System Info with the source of the build
 - the SDK's folder name (`<version>-<platform>`), which apps refer to with `target.sdk`
 
@@ -52,7 +52,7 @@ A push to `stable` also creates a GitHub release, once the stable firmware is pu
 | `develop` | Develop | pushes to `main` | `firmware/develop/` |
 | `snapshot` | Snapshot | pull requests, published by hand | `firmware/snapshot/` |
 
-A build stores its channel, its source, its git commit and its build time, which `Buildscripts/generate-build-info.py` writes to `build/build_info.json` and into the firmware (`Tactility/Private/Tactility/BuildInfo.h`). The channel comes from the `TT_BUILD_CHANNEL` environment variable (`stable`, `beta`, `develop` or `snapshot`), which the CI sets per build. Without it, a build is `snapshot`. The build time stays the same while the commit doesn't change, so incremental builds don't recompile. System Info shows the commit as "Build" and the build time as "Created".
+A build stores its channel, its source, its app catalog, its git commit and its build time, which `Buildscripts/generate-build-info.py` writes to `build/build_info.json` and into the firmware (`Tactility/Private/Tactility/BuildInfo.h`). The channel comes from the `TT_BUILD_CHANNEL` environment variable (`stable`, `beta`, `develop` or `snapshot`), which the CI sets per build. Without it, a build is `snapshot`. The build time stays the same while the commit doesn't change, so incremental builds don't recompile. System Info shows the commit as "Build" and the build time as "Created".
 
 The channel of the firmware is the default update channel of the device (see [Software Updates](../user-guide/software-updates.md)).
 
@@ -103,7 +103,7 @@ To test the update of a device with a firmware that is newer than the CDN build 
 
 ## Language packs
 
-The firmware downloads some files instead of embedding them. `Buildscripts/CDN/upload-remote-assets.py` uploads them to `firmware-data/<version>/` on the CDN, with the version of `version.txt`. The publish action runs it, and it can run locally (`--dry-run` lists what it would upload):
+The firmware downloads some files instead of embedding them. `Buildscripts/CDN/upload-remote-assets.py` uploads them to `firmware-data/<version>/` on the CDN, with the version of `version.txt`. Local builds use the files of `-dev`. The publish action runs it, and it can run locally (`--dry-run` lists what it would upload):
 
 | Files | CDN path |
 |---|---|
@@ -120,10 +120,10 @@ Every name contains the CRC32 of the file or of what it's made from, so a name n
 
 1. Promote `main` to `beta` with a merge commit, together with TactilityApps. CI publishes `v0.8.0-beta.N` and its SDK, and the apps are published to `apps/beta/0.8/`.
 2. Merge fixes into `beta` as needed. Each one is published as the next beta, and merged down into `main` right away.
-3. Promote `beta` to `stable`. CI tags `v0.8.0`, publishes the `0.8.0` SDK and waits for approval of the firmware.
-4. Promote TactilityApps `beta` to `stable`. Its apps are published to `apps/stable/0.8/`.
-5. Approve the firmware in the `stable` environment.
-6. Set `version.txt` on `main` to the next minor version (e.g. `0.9.0`), and `sdk.version` of TactilityApps `main` too. Until then, builds of `main` fail, as `v0.8.0` is tagged.
+3. Before the next step, and before the first change on `main` that breaks apps or modules, set `version.txt` on `main` to the next minor version (e.g. `0.9.0`). When the CDN has its `-dev` SDK, set `sdk.version` of TactilityApps `main` too, which publishes the apps to `apps/develop/0.9/`. Don't promote `main` to `beta` again before the release. Without this step, builds of `main` fail once `v0.8.0` is tagged.
+4. Promote `beta` to `stable`. CI tags `v0.8.0`, publishes the `0.8.0` SDK and waits for approval of the firmware.
+5. Promote TactilityApps `beta` to `stable`. Its apps are published to `apps/stable/0.8/`.
+6. Approve the firmware in the `stable` environment.
 7. In TactilityDocs, copy `docs/main/` to `docs/v0.8.0/`. It's published at `https://docs.tactilityproject.org/v0.8.0/`.
 
 A patch release fixes `stable` with the next patch version in `version.txt` (e.g. `0.8.1`), and is merged down. `main` keeps its own `version.txt`. A patch release must not change the SDK, so the apps of `0.8.0` keep working.
