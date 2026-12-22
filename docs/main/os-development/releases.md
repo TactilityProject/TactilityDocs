@@ -37,7 +37,7 @@ The "Build Firmware" workflow (`.github/workflows/build.yml`) runs for pull requ
 
 An SDK with a beta or stable version is never overwritten, so an app's `target.sdk` always names the SDK it was built against.
 
-Every SDK version on the CDN (`sdk/<version>/`) has the SDK of each platform, and `tools.zip` (the tools that `tt` runs for that version, with the project templates of `tt app create` in `NewProject/`: a `gui`, a `terminal` and a `module` variant). `index.json` lists them all. The CDN feeds the [Web Installer](../user-guide/installing-firmware.md), and `tt` downloads the SDKs and tools from it.
+Every SDK version on the CDN (`sdk/<version>/`) has the SDK of each platform, and `tools.zip` (the tools that `tt` runs for that version, with the project templates of `tt app create` in `NewProject/`: a `gui`, a `terminal` and a `module` variant). `index.json` lists them all. The CDN feeds the [Web Installer](../user-guide/installing-firmware.md), and `tt` downloads the SDKs and tools from it. SDK and `tt` files get `Cache-Control: no-cache`, because a new build of a `-dev` version replaces the files of the previous one.
 
 "Build Simulator" builds the simulator for Linux, and "Tests" runs the unit tests. The "Build Linux Desktop" job builds [Linux Desktop](linux-desktop.md#building-releases) for `aarch64` and `x86_64`. Their archives are published to the CDN with the firmware (see [Publishing](linux-desktop.md#publishing)).
 
