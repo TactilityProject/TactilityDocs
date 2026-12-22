@@ -26,6 +26,7 @@ npm run build
 - `docs/<version>/index.md`: the start page of a version.
 - `docs/<version>/_sidebar.md`: the menu of a version, as a list of links with optional group titles.
 - `docs/index.md`: the landing page with the list of versions.
+- `docs/migration/<version>.md`: how to migrate to a Tactility version, shared by all versions. A version links to the guides that it needs in its `_sidebar.md`.
 - `docs/*.md`: pages that are shared by all versions (support, licenses).
 - `docs/_data/`: site name, community links and navigation.
 - `docs/_includes/`: page layouts.

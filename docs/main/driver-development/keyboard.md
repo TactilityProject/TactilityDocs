@@ -35,7 +35,7 @@ Each event is a `KeyboardKeyData`:
 | `key` | The key, as a **Unicode codepoint**: `'a'`, `'A'`, `' '`, etc. |
 | `pressed` | `true` for a key press, `false` for its release |
 | `continue_reading` | `true` when more events are queued, so `read_key()` is called again right away |
-| `modifiers` | The modifiers that were held: `KEYBOARD_MODIFIER_CTRL`, `KEYBOARD_MODIFIER_ALT` and `KEYBOARD_MODIFIER_SHIFT`. Leave a bit clear when the hardware can't report it. The `ctrl` and `alt` fields are deprecated |
+| `modifiers` | The modifiers that were held: `KEYBOARD_MODIFIER_CTRL`, `KEYBOARD_MODIFIER_ALT` and `KEYBOARD_MODIFIER_SHIFT`. Leave a bit clear when the hardware can't report it |
 | `hid_keycode`, `hid_modifier` | Optional USB HID codes, for keyboards that map cleanly onto them. `0` otherwise |
 
 Report every key as a codepoint, never as a scan code or an LVGL key. The driver applies the keyboard's layout, Shift and Caps Lock itself, so `key` is the character that the user typed.

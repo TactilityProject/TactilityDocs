@@ -14,8 +14,6 @@ Input devices are [devices](../kernel-concepts/device.md) of a specific type (`<
 | `MOUSE_TYPE` | `<tactility/drivers/mouse.h>` | Mice, e.g. over USB or Bluetooth |
 | `BUTTON_TYPE` | `<tactility/drivers/button.h>` | Single buttons on GPIO pins |
 
-`POINTER_TYPE` and the `pointer_*()` functions of `<tactility/drivers/pointer.h>` are deprecated. Use `TOUCH_TYPE` and the `touch_*()` functions.
-
 Find the first started device of a type with `device_get_first_active_by_type()`. It takes a reference, which keeps the pointer valid until you release it with `device_put()`. The device can still stop, e.g. when a USB keyboard is unplugged. Its functions return `ERROR_INVALID_STATE` then:
 
 ```c

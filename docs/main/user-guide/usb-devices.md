@@ -24,7 +24,7 @@ The setting is in `/{user_data}/settings/usbhost.properties`:
 
 ## USB hubs
 
-USB devices can be connected through a hub, with one limit on devices with a high speed USB port (ESP32-P4, such as the M5Stack Tab5):
+USB devices can be connected through a hub, with one limit on devices with a high speed USB port (ESP32-P4 and ESP32-S31, such as the M5Stack Tab5):
 
 | Connected through a hub | Works |
 |---|---|

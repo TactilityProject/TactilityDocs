@@ -60,11 +60,11 @@ A module becomes the owner of the drivers it registers when it starts. `driver_g
 3. Initializes the hardware.
 4. Stores its own state with `device_set_driver_data()`, so the API functions can find it with `device_get_driver_data()`.
 
-When anything fails, it releases what it already acquired, and returns an error. The device then isn't started.
+When anything fails, it releases what it already acquired, and returns an error. The device then isn't started, and `device_start()` returns that error.
 
 When the device needs another device that hasn't started yet (e.g. a GPIO expander or a bus that comes later in the devicetree), `start_device` returns `ERROR_PROBE_DEFER`. The kernel tries the start again after another device started, in the same poll at boot. Devices that are still waiting at the end of the boot are logged ("is still waiting for another device"), e.g. when the device they need is missing, or when two devices need each other. `device_get_start_error()` returns the result of the last start, so code can tell a device that waits from one that failed. It is `ERROR_NOT_FOUND` when `probe()` last reported that the hardware is absent. The About tab of System Info lists the devices that failed or still wait, under "Failed devices".
 
-`stop_device` undoes all of it, in reverse order. When it returns an error, the device stays started.
+`stop_device` undoes all of it, in reverse order. When it returns an error, the device stays started and `device_stop()` returns that error.
 
 `start_device`, `stop_device` and `probe` run on the task that starts or stops the device, which can be the kernel worker (`<tactility/kernel_worker.h>`) or another task with its stack in external RAM. Such a task can't access the internal flash on ESP32: NVS, preferences, and partitions or file systems on it. Run that work with `file_ops_run()` (`<tactility/file_ops.h>`), which runs it on the file operations task and waits for it. SD cards, USB storage and SPI NAND aren't the internal flash.
 

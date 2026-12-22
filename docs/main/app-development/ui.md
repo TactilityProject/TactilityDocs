@@ -61,6 +61,19 @@ lv_label_set_text(ctx->label, "Connected");
 lvgl_unlock();
 ```
 
+In C++, `tt::LvglLock` holds the lock until the end of its scope, also when the function returns early:
+
+```cpp
+#include <lvgl/LvglLock.hpp>
+
+{
+    tt::LvglLock lock;
+    if (ctx->label != nullptr) {
+        lv_label_set_text(ctx->label, "Connected");
+    }
+}
+```
+
 Use `lvgl_try_lock(timeout)`, with the timeout in ticks, when you'd rather skip an update than wait. Keep the lock short: the whole UI stops updating while you hold it.
 
 Remember that the widgets might not exist at that moment (see [Windows](#windows)), so check your stored pointers inside the lock.

@@ -38,8 +38,6 @@ Driver gt911_driver = {
 
 The LVGL bridge calls `read_data()` and then `get_touched_points()` on every input poll, on the LVGL task. Keep `read_data()` fast: a slow read makes the whole UI stutter. Multi-touch controllers can report several points: the strength array is optional and may be `NULL`. The LVGL bridge asks for up to 5 points and gives every finger its own LVGL input device, which makes gestures like pinch to zoom work (see [Input and Focus](../app-development/input.md#multi-touch)). The bridge follows each finger by its position, so the driver can report the points in any order.
 
-`POINTER_TYPE` and `PointerApi` (`tactility/drivers/pointer.h`) are deprecated. Don't use them for new drivers.
-
 ## Coordinates and orientation
 
 Report coordinates in the display's native orientation: `(0, 0)` is the display's top-left corner when it isn't rotated, and the maximum is the display's native resolution minus one.

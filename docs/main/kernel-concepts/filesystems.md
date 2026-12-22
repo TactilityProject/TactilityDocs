@@ -34,8 +34,6 @@ User data (settings, installed apps, app data) is stored on the device's root pa
 
 The path functions don't check the storage: they return the path even when the SD card isn't inserted. Check `paths_is_root_mounted()` first when that matters. Boot shows a message when the storage isn't mounted.
 
-`paths_get_data_root_path()` and `paths_is_data_root_mounted()` are deprecated aliases of the functions above.
-
 Apps use `<app/paths.h>` instead, which gives each app its own folders (see [Storage and Settings](../app-development/storage.md)).
 
 ## Adding a filesystem

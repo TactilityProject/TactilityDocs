@@ -44,7 +44,6 @@ The device's full name is the vendor followed by the name. When the vendor is em
 - `hardware.spiRamSpeed`: the SPI RAM frequency (e.g. `80M`, `120M` or `200M`). Don't add spaces and always use an upper-case `M`. Required when `hardware.spiRam` is `true`.
 - `hardware.bluetooth`: optional boolean to enable Bluetooth (NimBLE). Defaults to `false`. On the ESP32-P4, which has no radio of its own, NimBLE runs over ESP-Hosted on the co-processor.
 - `hardware.esp32p4RevisionV3`: optional boolean for ESP32-P4 devices with chip revision v3.x. Without it, the firmware is built for revision v1.0 and later. Defaults to `false`.
-- `hardware.usbHostEnabled`: optional boolean to enable USB host support (hubs, mass storage, etc.). Defaults to `false`. ESP32-S3 devices always have USB host support.
 
 ### USB device
 
@@ -65,7 +64,25 @@ Only for a board whose USB port is wired to the USB pins of the MCU, on targets 
 };
 ```
 
-`hardware.tinyUsbMsc`, `hardware.tinyUsbHid` and `hardware.tinyUsbMidi` were replaced by `hardware.usbDeviceModeEnabled`.
+### USB host
+
+USB host support (keyboards, mass storage, hubs, etc.) has no property. The firmware includes it when the device's `.dts` file has an `espressif,esp32-usbhost` node. Only add the node to a board whose USB port is wired to the USB pins of the MCU:
+
+```dts
+#include <tactility/bindings/esp32_usbhost.h>
+
+/ {
+	usbhost0 {
+		compatible = "espressif,esp32-usbhost";
+		// For a port that is also used to connect the device to a computer. Users can turn the USB host on in the settings.
+		status = "disabled";
+	};
+};
+```
+
+Put the node in the `.dts` file itself: `device.py` doesn't look for it in included `.dtsi` files. Run `device.py` again after you add or remove it.
+
+`hardware.usbHostEnabled` was replaced by this node. `hardware.tinyUsbMsc`, `hardware.tinyUsbHid` and `hardware.tinyUsbMidi` were replaced by `hardware.usbDeviceModeEnabled`.
 
 ## modules
 

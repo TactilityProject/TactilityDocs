@@ -153,6 +153,18 @@ if (device_get_by_name("i2c_internal", &device) == ERROR_NONE) {
 
 The pointers that `device_for_each()`, `device_for_each_of_type()` and `device_for_each_child()` pass are only valid during the callback. Call `device_get()` in the callback to use a device afterwards, and `device_put()` when you're done.
 
+In C++, `tt::DeviceRef` (`tactility/DeviceRef.hpp`) does this for you. It takes a reference when you assign a device to it, and releases it when it's destroyed or gets another device:
+
+```cpp
+tt::DeviceRef uart;
+device_for_each_of_type(&UART_CONTROLLER_TYPE, &uart, [](Device* device, void* context) {
+    *static_cast<tt::DeviceRef*>(context) = device;
+    return false;
+});
+```
+
+A `DeviceRef` takes a reference of its own, so still call `device_put()` on a device from a lookup function. ESP32 apps can't have static objects with a destructor: keep a `DeviceRef` in a function or in an object that you allocate.
+
 A reference doesn't keep the device running. `device_stop()` waits up to a second for calls into the driver that are in progress, and calls after that fail with `ERROR_INVALID_STATE`. Check the result of the functions that you call.
 
 Release a reference that you keep when the device stops, e.g. in a [device event callback](#listening-to-devices). The memory of the device can't be freed before that. When you only need to find the device again later, keep its name instead.

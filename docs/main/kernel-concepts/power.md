@@ -104,7 +104,7 @@ struct PowerControllerApi {
 - It holds a reference to the device but no lock while it calls these functions.
 - `request()` returns `ERROR_NOT_SUPPORTED` for an action that it can't handle.
 
-A chip with more functions adds a power controller as a child device next to its other children, e.g. a PMIC next to its power supply. The power supply then returns false from `supports_power_off()`.
+A chip with more functions adds a power controller as a child device next to its other children, e.g. a PMIC next to its power supply.
 
 | Controller | Actions |
 |---|---|
@@ -134,17 +134,3 @@ The pins:
 - must be RTC capable pins of the ESP32 itself, not of an IO expander
 - must share the same active level. The ESP32 supports only one active-low pin.
 - aren't acquired, so another driver (e.g. the button on the same pin) owns them while the system is awake
-
-## Deprecated APIs
-
-These keep working, and are marked deprecated with `__attribute__((deprecated))`:
-
-| Deprecated | Use |
-|---|---|
-| `system_restart()`, `system_restart_is_supported()` | `power_request(POWER_ACTION_RESTART, 0)`, `power_is_supported(POWER_ACTION_RESTART)` |
-| `system_restart_set_function()` | A power controller that supports RESTART |
-| `sleep_controller_deep_sleep()`, `SLEEP_CONTROLLER_TYPE` | `power_request(POWER_ACTION_DEEP_SLEEP, 0)`, a power controller |
-| `power_supply_power_off()`, `power_supply_supports_power_off()` | `power_request(POWER_ACTION_POWER_OFF, 0)`, a power controller |
-| `KERNEL_EVENT_DEEP_SLEEP_PREPARE` | `KERNEL_EVENT_POWER_PREPARE` with `POWER_ACTION_DEEP_SLEEP` |
-
-When no power controller performed the action, `power_request()` falls back to them: power supplies for POWER_OFF, sleep controllers for DEEP_SLEEP without a wake time, and the function of `system_restart_set_function()` for RESTART.

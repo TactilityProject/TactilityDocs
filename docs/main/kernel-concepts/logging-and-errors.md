@@ -67,6 +67,8 @@ Common values:
 | `ERROR_OUT_OF_MEMORY` | An allocation failed |
 | `ERROR_BUFFER_OVERFLOW` | The output doesn't fit in the given buffer |
 | `ERROR_RESOURCE` | A problem with a dependency or resource |
+| `ERROR_IO` | The communication with hardware or storage failed |
+| `ERROR_CANCELLED` | The operation was stopped on request before it finished |
 | `ERROR_RESOURCE_BUSY` | Still in use (e.g. a device with outstanding references) |
 | `ERROR_NOT_ALLOWED` | The operation isn't permitted |
 | `ERROR_OUT_OF_RANGE` | A value is outside the allowed range |

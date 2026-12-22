@@ -73,6 +73,8 @@
   - [Icons and Fonts](os-development/icons-and-fonts.md)
   - [Mesh Backends](os-development/mesh-backends.md)
   - [Releases](os-development/releases.md)
+- Migration
+  - [Migrating to 0.11](../migration/0.11.0.md)
 - Other
   - [Licenses & Copyrights](../licenses-and-copyrights.md)
   - [Support](../support.md)
