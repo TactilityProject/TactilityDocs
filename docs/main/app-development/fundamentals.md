@@ -36,7 +36,7 @@ Without it, the build doesn't find the module's headers.
 
 Apps are usually distributed as a package: a file with an `.app` extension. This is a tar file that contains:
 - The package manifest (`manifest.properties`): metadata such as the package id, its version and the apps it contains (see [Manifest.properties](#manifestproperties))
-- The binaries, one per app, per module and per target platform, under `bin/<platform>/<binary>.elf` (e.g. `bin/esp32s3/helloworld.elf`). Builds for Linux and macOS (the simulator and [Linux Desktop](../user-guide/linux-desktop.md)) use `.so` instead of `.elf`, under `bin/linux-x86_64/`, `bin/linux-aarch64/` or `bin/macos-arm64/`.
+- The binaries, one per app, per module and per target platform, under `bin/<platform>/<binary>.elf` (e.g. `bin/esp32s3/helloworld.elf`). Builds for Linux (the simulator and [Linux Desktop](../user-guide/linux-desktop.md)) use `.so` instead of `.elf`, under `bin/linux-x86_64/` or `bin/linux-aarch64/`.
 - An optional `assets/` folder
 - An optional icon for the launcher: `icon.svg` and `icon_mono.svg` (see [Icons](#icons))
 
@@ -246,9 +246,9 @@ The window manager deletes and recreates the window's widgets when another windo
 
 ## Developing with the simulator
 
-The [simulator](../os-development/simulator.md) runs Tactility on your computer (Linux, macOS, or WSL on Windows). Building and testing an app there is much faster than flashing and testing on a device, and it's easier to debug.
+The [simulator](../os-development/simulator.md) runs Tactility on your computer (Linux, or WSL on Windows). Building and testing an app there is much faster than flashing and testing on a device, and it's easier to debug.
 
-1. Add the platform of your computer to the app's `target.platforms` in `manifest.properties`: `linux-x86_64`, `linux-aarch64` or `macos-arm64`.
+1. Add the platform of your computer to the app's `target.platforms` in `manifest.properties`: `linux-x86_64` or `linux-aarch64`.
 2. Start the simulator with `./tt simulator`, which downloads the simulator of your app's SDK version, and turn on the development server in its Settings app (Settings -> Development).
 3. Build, install and run the app on the simulator, just like on a device, with `localhost` as the host:
    ```bash
@@ -279,7 +279,7 @@ app.0.binary=helloworld
 
 - `manifest.version`: required manifest format version: `0.3`
 - `target.sdk`: version of the Tactility SDK that the package is built for (e.g. `0.9.0`). Required, unless the project sets it in `tactility.properties` (see [The tt Tool](tt.md#sdk-version-of-a-project)): `tt` then adds it to the built package. An installed app runs on firmware with the same major version (major and minor before 1.0.0) that isn't older, ignoring the patch version (see [Release Channels](../release-channels.md#compatibility)).
-- `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32p4`, `esp32s31` and, for the simulator and [Linux Desktop](../user-guide/linux-desktop.md), `linux-x86_64`, `linux-aarch64` and `macos-arm64`. `all` stands for every platform that the SDK is installed for. The value has at most 64 characters, so use `all` rather than listing every platform
+- `target.platforms`: required comma-separated list of the platforms to build for: `esp32`, `esp32s3`, `esp32p4`, `esp32s31` and, for the simulator and [Linux Desktop](../user-guide/linux-desktop.md), `linux-x86_64` and `linux-aarch64`. `all` stands for every platform that the SDK is installed for. The value has at most 64 characters, so use `all` rather than listing every platform
 - `id`: required package id (e.g. `tactility.helloworld`)
 - `version.name`: required version text (e.g. `0.1.0`)
 - `version.code`: required version number, which must increase with every release

@@ -47,7 +47,7 @@ Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `re
 | `tt pull <device path> [local path]` | Copy a file from the device |
 | `tt screenshot [local path]` | Save a screenshot of the device's screen as a PNG file. Without a path, it's saved as `screenshot-<yyyy-mm-dd>.png` |
 | `tt remote` | Show the device's display in a window and control it with the keyboard and touch (see [Viewing the display](../user-guide/remote-access.md#viewing-the-display)). Needs Flet, like `tt ui` |
-| `tt simulator` | Download the simulator of the SDK version for your computer (Linux or macOS) and run it. A newer build is downloaded when there is one, and the simulator's user data is kept |
+| `tt simulator` | Download the simulator of the SDK version for your computer (Linux) and run it. A newer build is downloaded when there is one, and the simulator's user data is kept |
 | `tt icon-studio` | Open a window to make `icon.svg` and `icon_mono.svg` from one SVG glyph, e.g. from Material Symbols (see [Icons](icons.md)). Needs Flet, like `tt ui` |
 | `tt host [hostname]` | Show or set the device that the remote commands use. Built in: it needs no SDK |
 | `tt sdk [version]` | Show the SDK version and where it comes from, or set the version to use outside an app project. Built in: it needs no SDK |
@@ -86,7 +86,7 @@ The commands `shell`, `push` and `pull` also take `-h`, `--host <hostname>`, and
 
 ## Building for Linux
 
-The platforms `linux-x86_64`, `linux-aarch64` and `macos-arm64` are for the simulator and for [Linux Desktop](../user-guide/linux-desktop.md). Their binaries are shared objects (`.so`) that the running Tactility loads.
+The platforms `linux-x86_64` and `linux-aarch64` are for the simulator and for [Linux Desktop](../user-guide/linux-desktop.md). Their binaries are shared objects (`.so`) that the running Tactility loads.
 
 ```bash
 ./tt app build --architecture linux-aarch64

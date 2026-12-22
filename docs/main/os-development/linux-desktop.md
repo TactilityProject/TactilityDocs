@@ -54,7 +54,7 @@ The recipe is in `Buildscripts/linux/`:
 
 ## Publishing
 
-The simulator (`simulator-linux-x86_64`, `simulator-macos-arm64`) and the Linux desktop builds (`linux-desktop-aarch64`, `linux-desktop-x86_64`) are published to the CDN with the firmwares, to `firmware/<channel>/<device id>.json`. The manifest has the name, version, git commit, creation time, and the `file`, `size` and `sha256` of a single zip. They're not listed in `index.json`, which is for the firmwares that the web installer flashes.
+The simulator (`simulator-linux-x86_64`) and the Linux desktop builds (`linux-desktop-aarch64`, `linux-desktop-x86_64`) are published to the CDN with the firmwares, to `firmware/<channel>/<device id>.json`. The manifest has the name, version, git commit, creation time, and the `file`, `size` and `sha256` of a single zip. They're not listed in `index.json`, which is for the firmwares that the web installer flashes.
 
 The zip is named `<device id>-<commit>-Tactility.zip`, so every build has files of its own and a manifest that was read before the next publish still refers to existing files. The uploader keeps the files of the newest build and of one older build, and deletes the rest. The zips are made by `Buildscripts/CDN/generate-firmware-files.py` from the artifacts `Simulator-<os>-<architecture>` and `LinuxDesktop-<architecture>`, and mark `Tactility` and `*.sh` as executable again, as workflow artifacts lose permissions.
 

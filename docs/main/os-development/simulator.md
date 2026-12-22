@@ -10,10 +10,11 @@ Stable is the latest official release, Beta is the next release for testing, and
 
 <ul class="downloads">
   <li data-device="simulator-linux-x86_64">Linux (x86-64)</li>
-  <li data-device="simulator-macos-arm64">macOS (Apple silicon)</li>
 </ul>
 
-The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `develop/`, named in `simulator-linux-x86_64.json` and `simulator-macos-arm64.json`.
+The links need JavaScript. Without it, the zips are in `https://cdn.tactilityproject.org/firmware/stable/`, `beta/` and `develop/`, named in `simulator-linux-x86_64.json`.
+
+There is no official build for macOS at the moment. You can [build it yourself](#building-on-linux-or-macos).
 
 With the [SDK](../app-development/tt.md), `tt simulator` downloads the simulator build of the SDK's version for your computer and runs it. Arguments after `tt simulator` are passed to the simulator.
 
@@ -24,10 +25,6 @@ To run Tactility on a Linux computer with its own hardware, such as a Raspberry 
 *(Linux)*
 
 If you only want to run the simulator from a downloaded Tactility release, you only need the `mesa` and/or `mesa-util` dependencies. For sound, you also need the libraries of your sound server (see [Sound](#sound)). They are normally installed already.
-
-*(macOS)*
-
-The macOS build runs on Apple silicon. It needs no extra dependencies.
 
 *(Windows 11)*
 

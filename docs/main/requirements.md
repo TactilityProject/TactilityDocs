@@ -6,7 +6,7 @@
 - [ESP-IDF v6.1](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/get-started/index.html) or a newer v6.1.x
 - Linux, macOS, or Windows (Win11 natively or via WSL2 with Ubuntu 24.04 or newer) (\*)
 
-(\*) Continuously tested with latest Fedora (x86-64) and Ubuntu 24.04 (x86-64). Sporadically tested with latest macOS (aarch64). The simulator runs on Linux, macOS (Apple silicon) and Windows+WSL2.
+(\*) Continuously tested with latest Fedora (x86-64) and Ubuntu 24.04 (x86-64). Sporadically tested with latest macOS (aarch64). The simulator runs on Linux and Windows+WSL2. For macOS (Apple silicon), you have to [build it yourself](os-development/simulator.md#building-on-linux-or-macos).
 
 ## Hardware
 
