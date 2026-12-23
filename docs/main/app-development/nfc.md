@@ -64,7 +64,8 @@ if (ndef_create_uri("https://tactilityproject.org", message, NFC_TAG_NDEF_MAX_LE
 
 - `ndef_create_text()`, `ndef_create_uri()` and `ndef_create_wifi()` create the content. `ndef_create_empty()` creates the message of an erased tag.
 - `nfc_tag_write_ndef()` returns `ERROR_NOT_ALLOWED` for a read-only tag and `ERROR_BUFFER_OVERFLOW` when the message doesn't fit.
-- A tag that is taken away during a write has an empty message.
+- When a write fails, for example because the tag was taken away, the tag has the old message, an empty one or the new one, but never a part of a message.
+- Tags that reserve bytes in the middle of their data aren't supported: `nfc_tag_get_info()` reports `supports_ndef` as `false`, and reading or writing returns `ERROR_NOT_SUPPORTED`.
 
 ## Reading MIFARE Classic tags
 

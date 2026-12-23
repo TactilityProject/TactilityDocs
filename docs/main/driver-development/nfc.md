@@ -26,6 +26,7 @@ Leave `mifare_authenticate` `NULL` when neither the hardware nor the driver can 
 ## Detecting tags
 
 - Return `ERROR_INVALID_STATE` while the field is off, and `ERROR_NOT_FOUND` when no tag answers.
+- When the field can't be turned on again, treat it as off, so that `set_field_enabled()` turns it on. When turning it off fails, return the error and try again on the next call.
 - A tag that was selected or halted before must be found again. Turn the field off for a few milliseconds before looking for tags, and wait until the tags are ready after it is on again: 5 ms for ISO 14443A and 20 ms for FeliCa.
 - Complete the anticollision and selection, so `tag->uid` holds the full UID without cascade tags, in the order in which it is printed. For ISO 15693, that is the reverse of the order in which it is sent.
 - Don't activate ISO 14443-4 (RATS). Tags stay at the ISO 14443-3 level.
