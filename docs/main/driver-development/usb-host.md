@@ -26,7 +26,7 @@ A driver only binds to devices of its `device_type`: a driver for `USB_HOST_DEVI
 | Devices | Handled by | To support one kind of device |
 |---|---|---|
 | HID: keyboards, mice, gamepads | The kernel's `usb_host_hid` driver (`usb,class:03`), which puts each HID interface on the [HID](hid.md) bus | Write a HID driver (`hid,vvvv:pppp`). It also works over Bluetooth |
-| MIDI | The kernel's `usb_host_midi` driver (`usb,class:01.03`), which adds a `USB_HOST_MIDI_TYPE` device per MIDI Streaming interface (`tactility/drivers/usb_host_midi.h`) | |
+| MIDI | The kernel's `usb_host_midi` driver (`usb,class:01.03`), which adds a `MIDI_TYPE` device per MIDI Streaming interface (`tactility/drivers/midi.h`) | |
 | Mass storage and audio | The USB host driver of ESP32 itself | |
 
 A driver on the bus that is more specific wins: a driver for the product takes a device before any of these do, and so does a driver with a longer class string such as `usb,class:03.01.01`. Two drivers with the same compatible string can't be told apart, so don't reuse the strings of the kernel's drivers.

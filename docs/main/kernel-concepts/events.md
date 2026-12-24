@@ -122,7 +122,8 @@ The source of these events is the device. A subscription can be made before the 
 | `gamepad_event_channel()` | `struct GamepadEvent`, for buttons and hats |
 | `gamepad_axes_event_channel()` | `struct GamepadAxesEvent`, with all axes. A depth of 1 gives the latest values |
 | `radio_state_event_channel()`, `radio_rx_event_channel()`, `radio_tx_event_channel()` | `struct RadioStateEvent`, `struct RadioRxEvent`, `struct RadioTxEvent` |
-| `usb_midi_event_channel()` | `struct UsbMidiEvent` |
+| `midi_event_channel()` | `struct MidiEvent`, for messages other than SysEx |
+| `midi_sysex_event_channel()` | `struct MidiSysexEvent`, a chunk of a SysEx message |
 
 Scan results and axes have their own channels because they come often: they can't push other events out of a queue. The order between two channels isn't kept, so read the found peers when you handle `BT_EVENT_SCAN_FINISHED`.
 

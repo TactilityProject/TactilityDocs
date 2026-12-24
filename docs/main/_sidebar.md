@@ -28,6 +28,7 @@
   - [Images](app-development/images.md)
   - [Sound](app-development/sound.md)
   - [Mesh](app-development/mesh.md)
+  - [MIDI](app-development/midi.md)
   - [NFC](app-development/nfc.md)
   - [Notifications](app-development/notifications.md)
   - [Localisation](app-development/localisation.md)
