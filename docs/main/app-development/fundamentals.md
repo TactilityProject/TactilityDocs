@@ -199,10 +199,10 @@ Most apps show a UI, and follow the same shape as [Apps with events](#apps-with-
 #include <tactility/check.h>
 
 #include <lvgl.h>
-#include <lvgl/widgets/toolbar.h>
 
 static void create_widgets(lv_obj_t* parent, void* userData) {
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Title");
+    AppInstanceId app_instance_id = *(AppInstanceId*)userData;
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, app_instance_id, "Title");
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_t* label = lv_label_create(parent);
@@ -219,7 +219,7 @@ int main(int argc, char* argv[]) {
     struct AppEventSubscription sub = {0};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create(app_instance_id, create_widgets, NULL);
+    WindowId window = window_manager_create(app_instance_id, create_widgets, &app_instance_id);
 
     bool should_close = false;
     while (!should_close) {

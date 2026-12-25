@@ -36,13 +36,14 @@ Prefer a Tactility widget when there is one for what you need, e.g. a [Card](#ca
 ### Toolbar
 
 ```c
-lv_obj_t* toolbar = lvgl_toolbar_create(parent, "My App");
-lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, on_close_pressed, ctx);
+lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->app_instance_id, "My App");
 lv_obj_t* refresh = lvgl_toolbar_add_text_button_action(toolbar, LVGL_ICON_SHARED_REFRESH, on_refresh, ctx);
 lv_obj_set_style_text_font(refresh, lvgl_get_shared_icon_default_font(), LV_STATE_DEFAULT);
 lv_obj_t* enabled = lvgl_toolbar_add_switch_action(toolbar);
 ```
 
+- `window_manager_toolbar_create()` (`<lvgl_window_manager/window_manager.h>`) creates a toolbar with a close button that closes the app.
+- `lvgl_toolbar_set_nav_action()` changes the icon and the action of that button, e.g. to go back to the previous view with `LV_SYMBOL_LEFT`.
 - `lvgl_toolbar_set_title()` changes the title.
 - `lvgl_toolbar_add_image_button_action()` adds an action with an image file, `lvgl_toolbar_add_spinner_action()` adds a busy indicator.
 - `lvgl_toolbar_clear_actions()` removes all actions.
