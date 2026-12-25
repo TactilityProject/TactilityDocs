@@ -82,6 +82,7 @@ if (stream != NULL && audio_stream_open_output(stream, &config, &handle) == ERRO
 }
 ```
 
+- When the user switches off sound or the codec disconnects while a stream is open, reading and writing return an error, e.g. `ERROR_INVALID_STATE`. Stop then, and still call `audio_stream_close()`: your app owns the handle until it closes it.
 - `audio_stream_open_output()` returns `ERROR_NOT_SUPPORTED` when there is no device that can play audio, and `ERROR_INVALID_STATE` when an output stream is open already.
 - Recording works the same way, with `audio_stream_open_input()` and `audio_stream_read()`.
 - The stream converts your sample rate to the one of the device.

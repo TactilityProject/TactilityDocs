@@ -44,7 +44,7 @@ if (app_paths_get_user_data_path(APP_ID, "settings.properties", path, sizeof(pat
         bool sound = true;
         preferences_opt_bool(prefs, "sound", &sound); // keeps the default when the key is missing
         preferences_put_int32(prefs, "high_score", 1200);
-        preferences_close(prefs); // writes the changes
+        preferences_close(prefs); // writes the changes, if there are any
     }
 }
 ```
@@ -55,7 +55,7 @@ if (app_paths_get_user_data_path(APP_ID, "settings.properties", path, sizeof(pat
 - Types: `bool`, `int32`, `int64` and strings. `preferences_opt_string()` returns an `error_t` instead of a `bool`: `ERROR_NOT_FOUND` when the key is missing.
 - Preferences read and write a file. Use them from your app's own task, not on the LVGL thread (see [No file operations on the LVGL thread](ui.md#no-file-operations-on-the-lvgl-thread)).
 
-For your own key-value files, `<tactility/properties_file.h>` reads and writes plain `.properties` files with string values. `properties_file_remove()` removes a key.
+For your own key-value files, `<tactility/properties_file.h>` reads and writes plain `.properties` files with string values. `properties_file_remove()` removes a key. `properties_file_close()` only writes when something changed. Check whether a file exists with `properties_file_exists()`, not `file_exists()`: it also restores a file whose save was interrupted by a reset.
 
 ## Files
 
@@ -63,6 +63,7 @@ Apps can use the regular C and POSIX file functions: `fopen()`, `fread()`, `fwri
 
 Keep in mind that:
 - The internal partition and SD cards use FAT: file names aren't case-sensitive, and there are no symbolic links or file permissions.
+- Writing to an existing file with `fopen(path, "w")` empties it first, so a reset or a full disk loses the old contents. Use `file_write_binary()` for files that matter, see [Replacing files safely](../kernel-concepts/filesystems.md#replacing-files-safely).
 - Writing to flash is slow, and wears it out. Don't write files in a tight loop.
 - An SD card can be removed at any time. Handle failing file operations gracefully.
 - Don't do file operations on the LVGL thread: in `create_widgets`, LVGL event callbacks or timers. See [No file operations on the LVGL thread](ui.md#no-file-operations-on-the-lvgl-thread).

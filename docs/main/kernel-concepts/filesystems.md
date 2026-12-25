@@ -54,12 +54,13 @@ file_system_set_owner(fs, device);
 ```
 
 - `file_system_set_owner()` links the filesystem to the device that provides it, so others can find the storage of a specific device.
-- Call `file_system_remove()` when the device stops, e.g. when an SD card is removed.
+- Mount and unmount with `file_system_mount()` and `file_system_unmount()`, not by calling your own functions. They emit `KERNEL_EVENT_FILE_SYSTEM_MOUNTED` and `KERNEL_EVENT_FILE_SYSTEM_UNMOUNTED`, which apps use to update what they show.
+- Call `file_system_remove()` when the device stops, e.g. when an SD card is removed. Unmount it first.
 
 ## Finding filesystems
 
 - `file_system_find_by_name("sdcard")` finds a filesystem by name.
-- `file_system_for_each()` and `file_system_for_each_mounted()` visit all filesystems.
+- `file_system_for_each()` and `file_system_for_each_mounted()` visit all filesystems. Don't add or remove filesystems in the callback. Other tasks that do so wait until the visit ends, so keep it short.
 - `file_system_get_path()` returns the mount path, and `file_system_is_mounted()` whether it's mounted.
 - `file_system_get_name()` returns the name, and `file_system_get_owner()` the device that provides it.
 - `file_system_get_usage()` returns the total and free bytes, when the filesystem supports it.
@@ -68,3 +69,17 @@ file_system_set_owner(fs, device);
 ## File helpers
 
 `<tactility/filesystem/fs.h>` has helpers for firmware code that works with absolute paths: `path_exists()`, `file_exists()`, `directory_exists()`, `file_read_binary()`, `directory_list()`, `directory_make()` (with parent folders), `file_copy()`, `file_move()`, `file_remove()`, `directory_remove()`, `directory_remove_tree()`, `file_touch()` and `path_tree_size()`.
+
+`file_read_binary()` returns `ERROR_NOT_FOUND` only when the file doesn't exist. Any other error means that the file is there but can't be read. Don't create a new file then, as that destroys the existing one.
+
+### Replacing files safely
+
+`file_write_binary()` replaces the contents of a file, or creates it. The old contents stay in place until the new ones are written completely, so a full disk or a write error doesn't lose them. To write a large file in parts, write it under another name in the same directory and move it over the old one with `file_replace()`.
+
+FAT can't replace a file in one step. After a reset at the wrong moment, the file is missing and its old contents have another name. These functions handle that:
+
+- `file_replace_recover()` puts the old file back. Call it before you read a file that was written this way. It returns `ERROR_NOT_FOUND` when there is no file at all.
+- `file_replace_recover_directory()` does the same for all files in a directory. Call it before you list them.
+- `file_replace_remove()` deletes a file in such a way that it can't be restored.
+
+Properties files and `Preferences` do all of this themselves.

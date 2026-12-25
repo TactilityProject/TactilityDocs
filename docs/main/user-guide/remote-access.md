@@ -21,7 +21,9 @@ The connection is encrypted, and both sides prove who they are with a certificat
 
 - The **Remote access** dialog shows the computer's name, its IP address and what it wants to do: `shell`, `sync` (file transfer), `app` (install and run apps) or `remote` (view and control the display).
 - It shows the start of the computer's fingerprint. Tap **...** to see the whole fingerprint.
-- **Accept** trusts this computer from now on. **Reject**, or closing the dialog, refuses it.
+- **Accept once** allows only this connection. The device asks again the next time.
+- **Always accept** trusts this computer from now on, for everything `tt` can do: running commands, reading and changing all files, installing apps and controlling the display.
+- **Reject**, or closing the dialog, refuses it.
 
 The computer waits up to 60 seconds for an answer.
 
