@@ -60,10 +60,10 @@ service_manager_remove("my.service");
 ```
 
 - `service_manager_add()` registers the manifest. With `auto_start`, the service is also started. It returns `ERROR_INVALID_ARGUMENT` when the id is registered already.
-- `service_manager_start()` creates the service's data and calls `on_start`. It returns `ERROR_INVALID_STATE` when the service runs already, and `ERROR_RESOURCE` when `on_start` failed. The data is destroyed then.
-- `service_manager_stop()` calls `on_stop` and destroys the data.
-- `service_manager_remove()` returns `ERROR_INVALID_STATE` while the service runs.
-- `service_manager_find_instance()` finds a running service, e.g. to call its functions. `service_manager_find_manifest()` finds a registered manifest.
+- `service_manager_start()` creates the service's data and calls `on_start`. It returns `ERROR_INVALID_STATE` when the service runs already or is starting or stopping, and `ERROR_RESOURCE` when `on_start` failed. The data is destroyed then.
+- `service_manager_stop()` calls `on_stop` and destroys the data. It returns `ERROR_NOT_FOUND` when the service is stopped, and `ERROR_INVALID_STATE` when it is still starting or another task is stopping it.
+- `service_manager_remove()` returns `ERROR_INVALID_STATE` until the service is stopped and its data is destroyed.
+- `service_manager_find_instance()` finds a running service, e.g. to call its functions. The instance is deleted when the service stops, so only use it when the service can't be stopped in the meantime. `service_manager_find_manifest()` finds a registered manifest.
 - `service_manager_get_state()` returns `SERVICE_STATE_STARTING`, `SERVICE_STATE_STARTED`, `SERVICE_STATE_STOPPING` or `SERVICE_STATE_STOPPED`.
 
 A started service emits `KERNEL_EVENT_SERVICE_STARTED`, and a stopped one `KERNEL_EVENT_SERVICE_STOPPED`, with the service's id (see [Event Design](events.md#system-events)).
