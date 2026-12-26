@@ -90,4 +90,6 @@ The repositories card of the Software app (the second card, or the only one on d
 - The **+** button adds a repository. Its address starts with `https://`. Apps from other repositories aren't checked by the Tactility project, so only add repositories that you trust.
 - The trash button removes a repository.
 
+A repository that can't be reached shows a message in this list. App Hub keeps the apps of its last download, and still updates the apps of the other repositories.
+
 See [App Hub CDN](../app-hub-cdn/overview.md) to host a repository.
