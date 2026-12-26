@@ -61,7 +61,7 @@ struct PowerEvent {
 ```
 
 
-1. `KERNEL_EVENT_POWER_PREPARE`, synchronously, before the action. Drivers prepare their hardware, e.g. a display that keeps showing its last frame after the CPU stopped blanks itself.
+1. `KERNEL_EVENT_POWER_PREPARE`, synchronously, before the action. Drivers prepare their hardware, e.g. a display that keeps showing its last frame after the CPU stopped blanks itself. Services write changes that are still in RAM before a RESTART, POWER_OFF or DEEP_SLEEP. The action waits for the callbacks, so work on files needs a time limit.
 2. `KERNEL_EVENT_POWER_RESUMED` after a SUSPEND or LIGHT_SLEEP returned, and after any action failed. Drivers restore what they changed on the prepare event.
 
 A driver that changes its hardware on `KERNEL_EVENT_POWER_PREPARE` restores it on `KERNEL_EVENT_POWER_RESUMED`. Both events carry the action, so a driver can act on the ones it cares about only:
