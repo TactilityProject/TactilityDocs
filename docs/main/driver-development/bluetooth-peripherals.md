@@ -32,7 +32,9 @@ In `start_device`, the driver finds its characteristics and subscribes to them. 
 | `ble_peer_set_notify()` | Turn notifications or indications on or off |
 | `ble_peer_get_address()`, `ble_peer_get_name()`, `ble_peer_is_connected()` | About the peer |
 
-The transport pairs or encrypts the link when the peripheral requires it, and repeats the request. Writes that don't wait (a timeout of 0, or without response) are sent once, without this retry.
+On devices, the transport encrypts the link before it uses a bonded peripheral, and disconnects when that fails. It also only binds a peripheral with the HID service when the link is encrypted. A peripheral that lost its keys is unpaired, and only pairs again after the user connects to it.
+
+For other peripherals, the transport pairs or encrypts the link when the peripheral requires it, and repeats the request. Writes that don't wait (a timeout of 0, or without response) are sent once, without this retry.
 
 Optional link functions return `ERROR_NOT_SUPPORTED` when the transport can't do them (BlueZ): `ble_peer_get_rssi()`, `ble_peer_set_connection_params()`, `ble_peer_set_phy()` and `ble_peer_set_data_length()`.
 
