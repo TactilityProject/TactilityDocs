@@ -92,7 +92,7 @@ In C++, `tt::LvglLock` holds the lock until the end of its scope, also when the 
 }
 ```
 
-Use `lvgl_try_lock(timeout)`, with the timeout in ticks, when you'd rather skip an update than wait. Keep the lock short: the whole UI stops updating while you hold it.
+Use `lvgl_try_lock(timeout)`, with the timeout in ticks, when you'd rather skip an update than wait. It also returns `false` while LVGL isn't running, such as in standby. `lvgl_lock()` does lock then, but LVGL functions can't be called, so use `lvgl_try_lock()` in services and timers. Keep the lock short: the whole UI stops updating while you hold it.
 
 Remember that the widgets might not exist at that moment (see [Windows](#windows)), so check your stored pointers inside the lock.
 
