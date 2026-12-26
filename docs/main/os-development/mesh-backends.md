@@ -107,7 +107,7 @@ The host functions report back to the service:
 
 The backend decides when its frames are sent. It starts a transmission with `mesh_host_transmit_now()`, and the host calls `on_transmit_done()` when it ended. The host refuses frames that exceed the duty cycle of the region. After `MESH_TRANSMIT_CHANNEL_BUSY` the backend tries again after `MESH_CHANNEL_BUSY_RETRY_DELAY_MS`, until `mesh_host_get_channel_busy_limit_ms()` passed, and then gives up with `mesh_host_frame_dropped()`.
 
-A backend without scheduling of its own uses the transmit queue of `<mesh/tx_queue.h>`. It sends frames in order as soon as the radio is free and the duty cycle allows, retries a busy channel, and reports messages with `mesh_host_message_transmitted()`:
+A backend without scheduling of its own uses the transmit queue of `<mesh/tx_queue.h>`. It sends frames in order as soon as the radio is free and the duty cycle allows, retries a busy channel, and reports messages with `mesh_host_message_transmitted()`. A backend that sends messages again itself passes an `on_done` callback to `mesh_tx_queue_create()` and reports them instead:
 
 - `mesh_tx_queue_create()` in `create()` and `mesh_tx_queue_destroy()` in `destroy()`
 - `mesh_tx_queue_add()` (or `mesh_tx_queue_add_tagged()`) to queue a frame, with 0 as `seq` for frames that don't belong to a message
@@ -139,7 +139,7 @@ A backend can set `on_contact_removed` to be told, on the service thread, when t
 
 `mesh_host_is_contact()` tells a backend whether a node is a saved contact. The Meshtastic backend uses it to keep the keys of saved contacts out of the cache limit, so only keys of nodes that were merely heard are evicted (least recently used first).
 
-When a direct message arrives that can't be authenticated because the sender's key is unknown, the Meshtastic backend asks that node for its NodeInfo, and doesn't mark the message as seen, so a retransmission is handled once the key is known. A NodeInfo that asks for an answer and is addressed to the node is answered with a NodeInfo of its own, which doesn't ask for an answer again. An answer is sent at most every 30 seconds per node.
+When a direct message arrives that can't be authenticated because the sender's key is unknown, the Meshtastic backend asks that node for its NodeInfo, and doesn't mark the message as seen, so a retransmission is handled once the key is known. An outgoing direct message without a known key waits for the NodeInfo in the same way. It is never encrypted with the key of a channel, and incoming ones that are get ignored. A NodeInfo that asks for an answer and is addressed to the node is answered with a NodeInfo of its own, which doesn't ask for an answer again. An answer is sent at most every 30 seconds per node.
 
 ## Notifications
 

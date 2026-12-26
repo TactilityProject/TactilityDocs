@@ -161,4 +161,4 @@ Your node's identity (a MeshCore key pair, or a Meshtastic node number) is creat
 - MeshCore: only the default region scope is supported, not scopes per channel.
 - Meshtastic: no positions or telemetry.
 
-The first public key that a Meshtastic node announces is remembered, and a different key for the same node is ignored. Remove the contact to accept a new key. A key that couldn't be saved isn't announced or used until it is. Meshtastic direct messages are encrypted with the public key of the recipient when it announced one (like Meshtastic 2.5 and newer), and with the primary channel's key otherwise.
+The first public key that a Meshtastic node announces is remembered, and a different key for the same node is ignored. Remove the contact to accept a new key. A key that couldn't be saved isn't announced or used until it is. Meshtastic direct messages are only sent and accepted with public key encryption, which Meshtastic 2.5 and newer have. When the public key of the recipient isn't known yet, the message asks that node for it and stays "Sending..." for up to 2 minutes. If the key doesn't arrive, it shows "Not delivered".
