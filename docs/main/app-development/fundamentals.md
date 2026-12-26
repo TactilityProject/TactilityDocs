@@ -175,6 +175,8 @@ if (tcgetattr(STDIN_FILENO, &settings) == 0) {
 
 It then reads Ctrl+C as the character `0x03`. A program that runs other apps and forwards keys to them sends `SIGINT` for Ctrl+C when `app_signal_is_isig_set()` is true for that app.
 
+Ctrl+C also ends the script that runs the app, with status 130, unless the app read keys after Ctrl+C. Scripts also end when their terminal is closed (`SIGHUP`) or on `SIGTERM`, and pass these signals on to the app that they run.
+
 ## Crashes
 
 `abort()`, a failed `assert()` and a failed `check()` on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, and in functions that the window manager calls, such as `create_widgets`, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
