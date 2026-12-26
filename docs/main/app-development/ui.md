@@ -4,21 +4,45 @@ Tactility uses [LVGL](https://lvgl.io/) (version 9) for its user interface. Apps
 
 ## Windows
 
-An app gets a window with `window_manager_create()` (see [Writing an app with a window](fundamentals.md#writing-an-app-with-a-window)):
+An app opens a window with `window_manager_open()`, and builds the widgets in its own `main()` loop (see [Writing an app with a window](fundamentals.md#writing-an-app-with-a-window) for a complete app). The window manager signals your event group when the window is shown or covered, starting with the first time that it's shown:
 
 ```c
-WindowId window = window_manager_create(app_instance_id, create_widgets, ctx);
-// ...
-window_manager_remove(window);
+WindowId window = 0;
+// Without a window the app has no way to close, so it ends
+bool should_close = window_manager_open(app_instance_id, &event_group, &window, NULL) != ERROR_NONE;
+
+while (!should_close) {
+    task_event_group_wait_any(&event_group, NULL, portMAX_DELAY);
+
+    struct WindowContent content;
+    if (window_manager_begin(window, &content)) {
+        if (content.is_new) {
+            create_widgets(content.root, ctx);
+        }
+        update_widgets(ctx);
+        window_manager_end(window);
+    }
+
+    // Handle your other events
+}
+
+window_manager_close(window);
 ```
 
-The window manager keeps a stack of windows, one per app instance. **Only the topmost window has widgets.** When another app opens on top of yours, your window's widgets are deleted. When that app closes, your `create_widgets` function is called again to rebuild them.
+The window manager keeps a stack of windows, one per app instance. **Only the topmost window has widgets.** When another app opens on top of yours, your window's widgets are deleted. When that app closes, your window is empty and your app builds its widgets again.
 
-This has a few consequences for `create_widgets(lv_obj_t* parent, void* user_data)`:
-- It can be called many times, so it must rebuild the UI from your app's current state, which you keep in your own context (passed as `user_data`), not in the widgets.
-- It must only rebuild what's already decided. Decisions (e.g. what to do with the result of a dialog or a child app) belong in your app's `main()` loop.
-- It can run on another app's task: the one whose window was removed. Don't use thread-local state, and don't call window manager functions from it, as that would deadlock.
-- Anything that refers to the widgets, like an `lv_timer` or stored `lv_obj_t*` pointers, must stop or be cleared when the widgets are deleted. Use an `LV_EVENT_DELETE` callback on one of the widgets, or `window_manager_create_ext()` with a `destroy_widgets` callback (see below).
+- `window_manager_begin()` returns `false` while your window is covered. Then don't use your widgets and don't call `window_manager_end()`.
+- `is_new` is `true` when the window is empty: the first time, and every time that it was covered. Build the UI from your app's current state, which you keep in your own context, not in the widgets.
+- Between the two calls your widgets exist and the LVGL lock is held. Don't do file operations there.
+- The widgets are built on your own task, so its stack must be large enough. Set `app.<index>.stack.depth` in the manifest if the default isn't.
+- Don't call `window_manager_open()` or `window_manager_close()` with the LVGL lock held.
+- Don't keep your `main()` task busy: the window stays empty until you build it. The display keeps its old contents for at most 200 ms.
+
+### Code outside of the loop that uses widgets
+
+A timer, an event callback of a driver or another task must handle that the widgets can be deleted. The simplest way is to let it signal your event group, and to update the widgets in the loop.
+
+Otherwise, stop the timer and clear the pointers when the widgets are deleted, with an `LV_EVENT_DELETE` callback on the root:
 
 ```c
 static void on_widgets_deleted(lv_event_t* event) {
@@ -28,30 +52,22 @@ static void on_widgets_deleted(lv_event_t* event) {
     ctx->label = NULL;
 }
 
-static void create_widgets(lv_obj_t* parent, void* user_data) {
-    struct Context* ctx = user_data;
+static void create_widgets(lv_obj_t* parent, struct Context* ctx) {
     ctx->label = lv_label_create(parent);
     ctx->timer = lv_timer_create(on_tick, 100, ctx);
-    lv_obj_add_event_cb(ctx->label, on_widgets_deleted, LV_EVENT_DELETE, ctx);
+    lv_obj_add_event_cb(parent, on_widgets_deleted, LV_EVENT_DELETE, ctx);
 }
 ```
 
-`window_manager_create_ext()` takes a `destroy_widgets` function, which is called every time the widgets of the window are deleted, after a `create_widgets` call that ran:
+The callback runs with the LVGL lock held. Don't call window manager functions there and don't take any other lock, as that can deadlock. Code that uses the pointers checks them with the LVGL lock held, and skips the update while they are `NULL`.
 
-```c
-static void destroy_widgets(void* user_data) {
-    struct Context* ctx = user_data;
-    ctx->label = NULL;
-}
+### Windows with a create_widgets callback
 
-WindowId window = window_manager_create_ext(app_instance_id, create_widgets, destroy_widgets, ctx);
-```
-
-It runs on the LVGL task with the LVGL lock held. Only clear your own pointers there: don't call window manager functions and don't take any other lock, as that can deadlock. Your app's task checks the pointers with the LVGL lock held, and skips the update while they are `NULL`.
+Older apps use `window_manager_create()` or `window_manager_create_ext()`, and `window_manager_remove()`. There, the window manager calls a `create_widgets(parent, user_data)` function to build the widgets, and optionally a `destroy_widgets(user_data)` function when they're deleted. These functions run on other tasks, such as that of the app whose window was removed: don't call window manager functions and don't take any lock in them. Use `window_manager_open()` in new apps.
 
 ## The LVGL lock
 
-LVGL isn't thread-safe. `create_widgets` and LVGL event callbacks run with the LVGL lock already held. When your app's own task (e.g. its `main()` loop) changes widgets, it must hold the lock:
+LVGL isn't thread-safe. LVGL event callbacks, and the code between `window_manager_begin()` and `window_manager_end()`, run with the LVGL lock already held. Other code that changes widgets must hold the lock:
 
 ```c
 #include <lvgl/lvgl.h>
@@ -80,10 +96,10 @@ Remember that the widgets might not exist at that moment (see [Windows](#windows
 
 ## No file operations on the LVGL thread
 
-Code that runs on the LVGL thread must not do file operations: `create_widgets`, LVGL event callbacks, timers, and anything that runs while you hold the LVGL lock. That includes reading or writing settings, and calls that do it for you.
+Code that runs on the LVGL thread must not do file operations: LVGL event callbacks, timers, and anything that runs while you hold the LVGL lock, such as the code between `window_manager_begin()` and `window_manager_end()`. That includes reading or writing settings, and calls that do it for you.
 
 - A file read can block for a long time, especially on an SD card, and the whole UI freezes meanwhile.
-- `create_widgets` can run on another app's thread, when that app's window closes. Those threads can have small stacks, or stacks in external RAM that can't access flash.
+- The stack of the LVGL thread can be in external RAM, which can't be used while flash is accessed.
 
 Do the file work in your app's own task, keep the result in your context, and make the widgets only show what's there. In a callback, signal your task with an event group bit and let it do the work. The same goes for other calls that wait on a service.
 
@@ -136,9 +152,9 @@ The page bar can show two things for your app, and it only shows up while it has
 static void on_previous(void* user_data) { /* go to the previous page */ }
 static void on_next(void* user_data) { /* go to the next page */ }
 
-static void create_widgets(lv_obj_t* parent, void* user_data) {
+static void create_widgets(lv_obj_t* parent, struct Context* ctx) {
     // ...
-    system_bars_set_page_button_callbacks(on_previous, on_next, user_data);
+    system_bars_set_page_button_callbacks(on_previous, on_next, ctx);
     system_bars_set_page_buttons_visible(page_count > 1);
 }
 ```
@@ -148,12 +164,12 @@ Call `system_bars_set_page_buttons_visible()` again when the number of pages cha
 - **Main action:** one icon button for the action that your app wants within reach, such as the launcher's button that switches between apps and settings. It's hidden until you set it. Call it again to change the icon, or pass `NULL` as the icon to hide it:
 
 ```c
-system_bars_set_main_action(LVGL_ICON_SHARED_SETTINGS, on_main_action_pressed, user_data);
+system_bars_set_main_action(LVGL_ICON_SHARED_SETTINGS, on_main_action_pressed, ctx);
 ```
 
 The page bar also has a **notifications button** that belongs to the system, not to your app. It stays across apps and windows. See [Notifications](notifications.md) to post notifications.
 
-The callbacks run on the LVGL task, with the LVGL lock held. The window manager resets the page buttons and the main action when your window's widgets are deleted, so set them in `create_widgets` every time. `system_bars_set_statusbar_visible()` hides the statusbar for a full screen app. Show it again when your widgets are destroyed.
+The callbacks run on the LVGL task, with the LVGL lock held. The window manager resets the page buttons and the main action when your window's widgets are deleted, so set them every time that you build the widgets. `system_bars_set_statusbar_visible()` hides the statusbar for a full screen app. Show it again when your widgets are destroyed.
 
 ## Dialogs
 
@@ -180,7 +196,7 @@ window_manager_alert_dialog(app_instance_id, "Delete file", "This can't be undon
 - Only one dialog is shown at a time, and your app needs a window that is topmost. Otherwise the call fails with `ERROR_RESOURCE_BUSY` or `ERROR_INVALID_STATE`.
 - A dialog closes when a button is pressed, when the backdrop is clicked, when Escape is pressed, or when your window stops being topmost. The last three give `WINDOW_DIALOG_DISMISSED` (-1). `window_manager_dialog_dismiss()` closes it from code.
 - Every dialog runs on a task of its own, and the result function runs on that task after the dialog is gone and the focus is back with your app. The LVGL lock isn't held, so the function can show another dialog or do slow work. It is usually simplest to store the result and signal your own event group, so your event loop continues.
-- When your app removes its window while a dialog is shown, the dialog is closed. A result function that hasn't started isn't called anymore. One that is running makes `window_manager_remove()` wait until it returns, so your state can be freed after `window_manager_remove()`. Because of that, a result function must not call `window_manager_remove()` for a window of its app, and your app must not hold a lock that the result function needs while it removes the window.
+- When your app closes its window while a dialog is shown, the dialog is closed. A result function that hasn't started isn't called anymore. One that is running makes `window_manager_close()` wait until it returns, so your state can be freed after `window_manager_close()`. Because of that, a result function must not call `window_manager_close()` for a window of its app, and your app must not hold a lock that the result function needs while it closes the window.
 
 The built-in dialog apps ([System dialogs](fundamentals.md#system-dialogs)) are deprecated. They still work for apps that start them by id.
 

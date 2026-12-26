@@ -9,6 +9,10 @@ Other Espressif SOCs aren't supported: Tactility has no devicetree include for t
 
 A device must have external memory (PSRAM/SPIRAM). Devices without it don't have enough memory for features such as Wi-Fi and the App Hub, so they are not accepted.
 
+## Flash
+
+A device with an SOC of the ESP32 family must have at least 8 MB of flash. New devices with less are not accepted, as they don't have enough room for the firmware to grow.
+
 ## Display
 
 A display is optional.

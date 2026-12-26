@@ -16,7 +16,7 @@ The functions are in `lvgl-module`'s `<lvgl/insets.h>`. Add the module to `main/
 tactility_component_register(SRCS ${SOURCE_FILES} REQUIRES lvgl-module)
 ```
 
-They must be called with the LVGL lock held, e.g. from an app's `create_widgets` callback.
+They must be called with the LVGL lock held, e.g. when you build the widgets of your window.
 
 ### Display shape
 

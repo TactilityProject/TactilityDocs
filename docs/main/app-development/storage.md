@@ -66,6 +66,6 @@ Keep in mind that:
 - Writing to an existing file with `fopen(path, "w")` empties it first, so a reset or a full disk loses the old contents. Use `file_write_binary()` for files that matter, see [Replacing files safely](../kernel-concepts/filesystems.md#replacing-files-safely).
 - Writing to flash is slow, and wears it out. Don't write files in a tight loop.
 - An SD card can be removed at any time. Handle failing file operations gracefully.
-- Don't do file operations on the LVGL thread: in `create_widgets`, LVGL event callbacks or timers. See [No file operations on the LVGL thread](ui.md#no-file-operations-on-the-lvgl-thread).
+- Don't do file operations on the LVGL thread: in LVGL event callbacks, in timers or while you build the widgets of your window. See [No file operations on the LVGL thread](ui.md#no-file-operations-on-the-lvgl-thread).
 
 See [Filesystems](../kernel-concepts/filesystems.md) for how storage is mounted.

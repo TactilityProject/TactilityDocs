@@ -177,17 +177,23 @@ It then reads Ctrl+C as the character `0x03`. A program that runs other apps and
 
 ## Crashes
 
-`abort()`, a failed `assert()` and a failed `check()` on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
+`abort()`, a failed `assert()` and a failed `check()` on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, and in functions that the window manager calls, such as `create_widgets`, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
+
+## What the system cleans up
+
+When an app ends, also through `exit()`, `abort()` or a signal, the system removes what it left behind: its windows and dialogs, its overlay, its event subscriptions, its kernel, FreeRTOS and LVGL timers, and its tasks. Tasks get a second to end by themselves and are deleted after that. A warning in the log says what was left behind.
+
+Clean up in your app anyway. The system doesn't cover LVGL animations, `lv_async_call()`, widgets that you put on the top layers of LVGL, locks that a deleted task held, or subscriptions made with deprecated functions such as `wifi_event_subscribe()`. Memory and files are only released with `app.<index>.cleanup=true`.
 
 ## Writing an app with a window
 
-Most apps show a UI, and follow the same shape as [Apps with events](#apps-with-events) above, with one addition: creating (and tearing down) a window.
+Most apps show a UI, and follow the same shape as [Apps with events](#apps-with-events) above, with one addition: opening a window and building its widgets.
 
 1. Looks up its own instance id with `app_scheduler_current_app_id()`.
 2. Subscribes to app-lifecycle events with `app_event_subscribe()`.
-3. Creates its window with `window_manager_create()`.
-4. Blocks in a loop on `task_event_group_wait_any()`, draining events with `app_event_poll()`, until it sees `APP_EVENT_CLOSE`.
-5. Tears down (`window_manager_remove()`, `app_event_unsubscribe()`) and returns.
+3. Opens its window with `window_manager_open()`.
+4. Blocks in a loop on `task_event_group_wait_any()`. After every wake-up it builds the widgets if the window is empty (`window_manager_begin()` and `window_manager_end()`), and drains events with `app_event_poll()`, until it sees `APP_EVENT_CLOSE`.
+5. Tears down (`window_manager_close()`, `app_event_unsubscribe()`) and returns.
 
 ```c
 #include <app/event.h>
@@ -200,8 +206,7 @@ Most apps show a UI, and follow the same shape as [Apps with events](#apps-with-
 
 #include <lvgl.h>
 
-static void create_widgets(lv_obj_t* parent, void* userData) {
-    AppInstanceId app_instance_id = *(AppInstanceId*)userData;
+static void create_widgets(lv_obj_t* parent, AppInstanceId app_instance_id) {
     lv_obj_t* toolbar = window_manager_toolbar_create(parent, app_instance_id, "Title");
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
@@ -219,11 +224,20 @@ int main(int argc, char* argv[]) {
     struct AppEventSubscription sub = {0};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create(app_instance_id, create_widgets, &app_instance_id);
-
-    bool should_close = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &window, NULL) != ERROR_NONE;
     while (!should_close) {
         task_event_group_wait_any(&event_group, NULL, portMAX_DELAY);
+
+        struct WindowContent content;
+        if (window_manager_begin(window, &content)) {
+            // The window is empty the first time, and after another app covered it
+            if (content.is_new) {
+                create_widgets(content.root, app_instance_id);
+            }
+            window_manager_end(window);
+        }
 
         struct AppEvent event;
         while (app_event_poll(&sub, &event) == ERROR_NONE) {
@@ -234,7 +248,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_destruct(&event_group);
 
@@ -242,7 +256,7 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-The window manager deletes and recreates the window's widgets when another window covers it and when it comes back. Anything that uses the widgets, such as an `lv_timer`, must stop when they're deleted (e.g. from an `LV_EVENT_DELETE` callback on one of the widgets), not only when `main()` ends.
+The window manager deletes the window's widgets when another window covers it, and your app builds them again when it comes back. See [Windows](ui.md#windows) for the details. Anything that uses the widgets, such as an `lv_timer`, must stop when they're deleted (e.g. from an `LV_EVENT_DELETE` callback on one of the widgets), not only when `main()` ends.
 
 ## Developing with the simulator
 
@@ -307,7 +321,7 @@ Each app in the package has an `app.<index>.` block, numbered from `0` without g
 - `app.<index>.hidden`: optional boolean that hides the app from the launcher, the Settings app and the shell commands, e.g. for an app that's only started by another app. Defaults to `false`.
 - `app.<index>.headless`: optional boolean for apps without a window. They can be started when no UI is available. A headless app is listed as a shell command instead of in the launcher. Defaults to `false`.
 - `app.<index>.extensions`: optional comma-separated list of the file extensions that the app opens, without dots, e.g. `txt,md`. Case is ignored. Each extension has at most 15 letters and digits, and the whole list at most 63 characters. Requires manifest version `0.3`. See [Opening files](#opening-files).
-- `app.<index>.cleanup`: optional boolean that makes Tactility release what the app leaked when its `main()` returns: its tasks (after a grace period), open files and directories, and memory. It doesn't cover sockets, `dup()` or LVGL objects. Don't use it when the app hands memory, files or tasks over to the system, as they would be released twice. Defaults to `false`.
+- `app.<index>.cleanup`: optional boolean that makes Tactility also release the memory, open files and directories that the app leaked when it ends. It doesn't cover sockets, `dup()` or LVGL objects. Don't use it when the app hands memory or files over to the system, as they would be released twice. Defaults to `false`.
 
 ### Translated names
 

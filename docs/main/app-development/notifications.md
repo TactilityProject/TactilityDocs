@@ -43,21 +43,17 @@ bundle_put_int32(data, "count", 3);
 
 ## Actions
 
-Set a function that runs when the user taps the notification:
+Set the app that starts when the user taps the notification, with an optional argument of up to 127 characters:
 
 ```c
-static void on_tapped(uint32_t notification_id, void* user_data) {
-    // Forward to a task of your own and return
-}
-
-notification_context_set_action(&context, on_tapped, NULL);
+notification_context_set_app_action(&context, "com.example.myapp", "chat/a1b2c3");
 ```
 
-The UI calls it on its own task with a small call stack, while it holds locks. The function must only forward the request, for example by signalling an event group or queueing it on a dispatcher, and return. It mustn't block, read files or take a lot of stack.
+The app gets the argument as `argv[0]`. This also works when your app isn't running anymore. A new instance starts, also when the app is running already.
 
-The function must stay valid for as long as the notification is listed. An app that is unloaded must dismiss its notifications first.
+Firmware code can set a function instead, with `notification_context_set_action()`. The UI calls it on its own task with a small call stack, while it holds locks. The function must only forward the request, for example by signalling an event group or queueing it on a dispatcher, and return. It mustn't block, read files or take a lot of stack. Apps can't use it, as their code is unloaded when they end.
 
-By default the UI removes a notification after its action returned. Call `notification_context_set_sticky(&context, true)` to keep it. You then decide when it goes with `notification_dismiss(id)`, for example when what it reports is resolved. The "Clear" button of the system menu leaves it alone. A sticky notification is also what you need when the task that you forward to reads the notification, as a non sticky one is already gone by then.
+By default the UI removes a notification after its action ran. Call `notification_context_set_sticky(&context, true)` to keep it. You then decide when it goes with `notification_dismiss(id)`, for example when what it reports is resolved. The "Clear" button of the system menu leaves it alone. A sticky notification is also what you need when the task that you forward to reads the notification, as a non sticky one is already gone by then.
 
 ## Updating
 
