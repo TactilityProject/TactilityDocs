@@ -63,7 +63,9 @@ The callback runs with the LVGL lock held. Don't call window manager functions t
 
 ### Windows with a create_widgets callback
 
-Older apps use `window_manager_create()` or `window_manager_create_ext()`, and `window_manager_remove()`. There, the window manager calls a `create_widgets(parent, user_data)` function to build the widgets, and optionally a `destroy_widgets(user_data)` function when they're deleted. These functions run on other tasks, such as that of the app whose window was removed: don't call window manager functions and don't take any lock in them. Use `window_manager_open()` in new apps.
+`window_manager_create()`, `window_manager_create_ext()` and `window_manager_remove()` are deprecated. Existing apps that use them keep working. With these functions, the window manager calls a `create_widgets(parent, user_data)` function to build the widgets, and optionally a `destroy_widgets(user_data)` function when they're deleted. These functions run on other tasks, such as that of the app whose window was removed: don't call window manager functions and don't take any lock in them.
+
+To convert an app, open the window with `window_manager_open()`, call the `create_widgets` function yourself when `is_new` is set, add the `destroy_widgets` function as an `LV_EVENT_DELETE` callback on the root, and close the window with `window_manager_close()`.
 
 ## The LVGL lock
 
