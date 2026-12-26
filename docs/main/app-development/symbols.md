@@ -34,7 +34,7 @@ Modules usually keep their table in `source/symbols.c` (e.g. `Modules/lvgl-modul
 ## Where symbols live
 
 - **C library:** `Modules/c-symbols-module` exports the C standard library functions that apps can use: memory, strings, `stdio`, math, time, etc.
-- **POSIX:** `Modules/posix-symbols-module` exports POSIX functions such as `open()`, `close()`, `stat()`, `mkdir()`, `opendir()`, `chdir()`, `getcwd()` and `usleep()`. `Modules/pthread-module` exports the pthread functions.
+- **POSIX:** `Modules/posix-symbols-module` exports POSIX functions such as `open()`, `close()`, `stat()`, `mkdir()`, `opendir()`, `chdir()`, `getcwd()` and `usleep()`. `Modules/pthread-module` exports the pthread functions. On ESP32, `esp_pthread_set_cfg()` sets e.g. the core and the stack memory of new threads. The keys of an app are deleted when it ends: destructors of `pthread_key_create()` run for its threads, but not for its main task.
 - **C++ runtime:** `Modules/cpp-symbols-module` exports what C++ code needs at runtime but doesn't call directly, such as `operator new` and `delete`, guard variables and libstdc++ internals.
 - **FreeRTOS:** `Modules/freertos-module` exports the FreeRTOS functions.
 - **Kernel:** `TactilityKernel/source/symbols.c` exports the kernel API: devices, drivers, GPIO, I2C, displays, threads, timers, logging, etc.
