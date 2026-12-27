@@ -114,7 +114,7 @@ i2c_controller_register8_reset_bits(parent, address, REGISTER_OUTPUT, bit, portM
 i2c_controller_register8_get(parent, address, REGISTER_INPUT, &value, portMAX_DELAY);
 ```
 
-When an operation needs several register writes that must apply together, lock the device (`device_lock()`/`device_unlock()`) around them, so that another task can't change the same registers in between.
+Several tasks can change bits of the same register with the first two functions without undoing each other's change. When an operation needs several register writes that must apply together, lock the device (`device_lock()`/`device_unlock()`) around them, so that another task can't change the same registers in between.
 
 ## Active low and active high
 

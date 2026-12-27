@@ -177,6 +177,10 @@ It then reads Ctrl+C as the character `0x03`. A program that runs other apps and
 
 Ctrl+C also ends the script that runs the app, with status 130, unless the app read keys after Ctrl+C. Scripts also end when their terminal is closed (`SIGHUP`) or on `SIGTERM`, and pass these signals on to the app that they run.
 
+## FreeRTOS functions
+
+`vTaskDelete(NULL)` and `pthread_exit()` on the app's own task (the one that runs `main()`) end the app with status 0, like `exit(0)`.
+
 ## Crashes
 
 `abort()`, a failed `assert()` and a failed `check()` on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, and in functions that the window manager calls, such as `create_widgets`, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
