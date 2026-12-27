@@ -57,3 +57,5 @@ The access point shares the radio with the station, ESP-NOW and other users thro
 ## Implementing the API
 
 A new driver sets the members of `struct WifiApi` it supports and leaves the optional ones out: `get_firmware_ops` and the three `access_point_*` members. Report every `WifiEvent` with `wifi_event_emit()`, like `esp32_wifi` and `mock_wifi` do. Don't hold a lock that a subscriber could need.
+
+A call of `wifi_station_connect()` replaces the connection or the attempt before it. Only report a `WIFI_EVENT_TYPE_STATION_CONNECTION_RESULT` for the newest attempt: the disconnect of the replaced connection isn't its result.
