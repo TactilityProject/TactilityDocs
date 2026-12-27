@@ -97,7 +97,7 @@ A module can't be stopped, or uninstalled, while something uses it:
 - An app or another module that uses its exported functions holds a reference on it for as long as the app or module is loaded.
 - A driver of the module is bound to a device.
 
-`module_stop()` then returns `ERROR_RESOURCE_BUSY` and the module keeps running. The same goes for `app_uninstall()` and for installing a package over an installed one: nothing is changed or deleted. The module's binary is only unloaded after the module stopped.
+`module_stop()` then returns `ERROR_RESOURCE_BUSY` and the module keeps running. The same goes for `app_uninstall()` and for installing a package over an installed one: nothing is changed or deleted. They also return it when an app of the package doesn't close within 2 seconds. The module's binary is only unloaded after the module stopped.
 
 If an app needs the module but might run without it, look the functions up when the app starts instead of linking them. An app that is linked against a function of a module that isn't running fails to load, so it can't tell the user. A lookup with `module_resolve_symbol_global_get()` also takes the reference. Release it with `module_put()` when the app closes:
 
