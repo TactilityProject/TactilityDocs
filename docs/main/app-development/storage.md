@@ -55,7 +55,7 @@ if (app_paths_get_user_data_path(APP_ID, "settings.properties", path, sizeof(pat
 - Types: `bool`, `int32`, `int64` and strings. `preferences_opt_string()` returns an `error_t` instead of a `bool`: `ERROR_NOT_FOUND` when the key is missing.
 - Preferences read and write a file. Use them from your app's own task, not on the LVGL thread (see [No file operations on the LVGL thread](ui.md#no-file-operations-on-the-lvgl-thread)).
 
-For your own key-value files, `<tactility/properties_file.h>` reads and writes plain `.properties` files with string values. `properties_file_remove()` removes a key. `properties_file_close()` only writes when something changed. Check whether a file exists with `properties_file_exists()`, not `file_exists()`: it also restores a file whose save was interrupted by a reset.
+For your own key-value files, `<tactility/properties_file.h>` reads and writes plain `.properties` files with string values. `properties_file_remove()` removes a key. `properties_file_close()` only writes when something changed. Check whether a file exists with `properties_file_exists()`, not `file_exists()`: it also restores a file whose save was interrupted by a reset. Line breaks in a value become spaces, as every entry is one line.
 
 ## Files
 
