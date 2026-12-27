@@ -14,7 +14,7 @@ Download [tt.zip](https://cdn.tactilityproject.org/sdk/tt.zip) and extract it in
 
 On Windows, PowerShell only runs scripts that its execution policy allows. If `.\tt` is blocked, unblock the downloaded script once with `Unblock-File .\tt.ps1`, or run `py tt.py` instead (e.g. `py tt.py app build`). From `cmd.exe`, always use `py tt.py`.
 
-The first remote command (`shell`, `push`, `pull`, `screenshot`, `remote`, or installing and running apps) creates the computer's certificate, which needs the Python package `cryptography`: `pip install cryptography`.
+The first remote command (`shell`, `push`, `pull`, `screenshot`, `automatron`, `remote`, or installing and running apps) creates the computer's certificate, which needs the Python package `cryptography`: `pip install cryptography`.
 
 If you still use `tactility.py`: run `python tactility.py updateself`, then run `python tactility.py` once more. It installs `tt` next to it, and from then on it only refers to `tt`.
 
@@ -36,7 +36,7 @@ So an app always uses tools that match its SDK, and different apps can target di
 
 Run `tt help` in an app folder to list the commands of its SDK.
 
-Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `remote`, `simulator`, `icon-studio`, `host`, `sdk`, `app create` and `app install <file>`) also work outside an app folder. They use the SDK version from `tt sdk` or from the device.
+Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `automatron`, `remote`, `simulator`, `icon-studio`, `host`, `sdk`, `app create` and `app install <file>`) also work outside an app folder. They use the SDK version from `tt sdk` or from the device.
 
 | Command | Purpose |
 |---|---|
@@ -46,6 +46,7 @@ Commands that don't depend on an app (`shell`, `push`, `pull`, `screenshot`, `re
 | `tt push <local path> <device path>` | Copy a file to the device |
 | `tt pull <device path> [local path]` | Copy a file from the device |
 | `tt screenshot [local path]` | Save a screenshot of the device's screen as a PNG file. Without a path, it's saved as `screenshot-<yyyy-mm-dd>.png` |
+| `tt automatron [tests]` | Run UI tests on the device and report the results (see [UI Tests](ui-tests.md)) |
 | `tt remote` | Show the device's display in a window and control it with the keyboard and touch (see [Viewing the display](../user-guide/remote-access.md#viewing-the-display)). Needs Flet, like `tt ui` |
 | `tt simulator` | Download the simulator of the SDK version for your computer (Linux) and run it. A newer build is downloaded when there is one, and the simulator's user data is kept |
 | `tt icon-studio` | Open a window to make `icon.svg` and `icon_mono.svg` from one SVG glyph, e.g. from Material Symbols (see [Icons](icons.md)). Needs Flet, like `tt ui` |

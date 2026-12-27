@@ -94,6 +94,7 @@ Standard tools:
 | `log` | Show the system log live |
 | `which` | Show where a command comes from |
 | `help` | List the available commands |
+| `automatron` | Operate and check the UI from scripts (see [UI Tests](../app-development/ui-tests.md)). Not on devices with 4 MB of flash |
 | `screenshot [path]` | Save the screen as a PNG file at an absolute path, and print the path. Without a path, it's `screenshot.png` in the temp folder |
 | `shutdown <standby\|suspend\|poweroff\|reboot\|menu>` | Power actions, or `menu` to show the power menu |
 
