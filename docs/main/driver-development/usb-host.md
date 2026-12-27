@@ -44,6 +44,7 @@ A USB driver is a `Driver` with `device_type` set to `&USB_HOST_DEVICE_TYPE` or 
 | Function | Purpose |
 |---|---|
 | `on_data(device, endpoint_address, data, length)` | Data from an IN endpoint that the driver listens to. Runs on the task of the transport: copy the data, don't block and don't do file operations |
+| `on_data_lost(device, endpoint_address)` | Optional. Receiving failed, so data can be missing before the next `on_data()`. Drivers that combine packets drop an incomplete message here |
 
 In `start_device`, the driver finds its interface and endpoints, claims the interface and sets up the device. It releases the interface in `stop_device`. The functions below work on a USB device and on an interface device:
 
@@ -103,6 +104,8 @@ error_t error = usb_host_control_transfer(device, &setup, status, &received, mil
 For data that arrives at any time, such as the reports of a keyboard or the bytes of a serial port, listen to the IN endpoint with `usb_host_endpoint_listen()`. Every packet that arrives is passed to `on_data()`, at most one packet of the endpoint's maximum size per call. Don't use `usb_host_transfer()` on an endpoint that is listened to.
 
 `on_data()` only runs while the device is started, so data that arrives before `start_device` returned is dropped. Use `usb_host_transfer()` for an answer that the driver needs while it starts.
+
+When receiving fails, e.g. because the endpoint stalled, the transport calls `on_data_lost()`, clears the halt and receives again. An endpoint that doesn't recover makes the ESP32 USB host restart the drivers of the device, with `stop_device` and `start_device`. When it fails again within a minute, it stays silent until the device is connected again.
 
 ### Starting and stopping
 
@@ -224,7 +227,7 @@ On ESP32:
 
 ## Transports
 
-A transport is the driver of a USB host. It creates a device with `device_create()`, with a `UsbHostDeviceConfig` as configuration (the info, the configuration descriptor and a `UsbHostTransportApi`), and calls `usb_host_device_add_start()` from a task that may start drivers, not from the task that handles the events of the USB stack. It passes the data of the endpoints that drivers listen to with `usb_host_device_receive()`, and removes the device with `device_destroy()` or `device_stop_remove()` after it stopped passing data, also when `usb_host_device_add_start()` failed. The removal only fails when a driver can't stop yet: call it again later. The memory that the configuration points to is freed in the release function of the device (see [Device](../kernel-concepts/device.md#devices-that-appear-while-the-system-runs)), and the transport functions fail once the USB device is closed.
+A transport is the driver of a USB host. It creates a device with `device_create()`, with a `UsbHostDeviceConfig` as configuration (the info, the configuration descriptor and a `UsbHostTransportApi`), and calls `usb_host_device_add_start()` from a task that may start drivers, not from the task that handles the events of the USB stack. It passes the data of the endpoints that drivers listen to with `usb_host_device_receive()`, reports failed transfers with `usb_host_device_data_lost()` and receives again, and removes the device with `device_destroy()` or `device_stop_remove()` after it stopped passing data, also when `usb_host_device_add_start()` failed. The removal only fails when a driver can't stop yet: call it again later. The memory that the configuration points to is freed in the release function of the device (see [Device](../kernel-concepts/device.md#devices-that-appear-while-the-system-runs)), and the transport functions fail once the USB device is closed.
 
 `usb_host_device_is_interface_bound()` tells whether a driver uses an interface: the driver of the device, or the driver of the function with that interface. The ESP32 USB host uses it, so its own mass storage and audio handling skips the interfaces that a driver uses.
 

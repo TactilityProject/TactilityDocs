@@ -32,6 +32,9 @@ In `start_device`, the driver reads the report descriptor and creates its own ch
 | `hid_get_report_descriptor(device, descriptor, length)` | The report descriptor |
 | `hid_send_report(device, type, report_id, data, length)` | Sends an output or feature report, e.g. keyboard LEDs or rumble |
 | `hid_descriptor_parse()`, `hid_field_get_value()` | Helpers to find the fields of a report and read their values |
+| `hid_field_get_usage()` | The usage of a value, e.g. which key an array field reports |
+
+Keep the report descriptor as long as the parsed fields are used: `hid_field_get_usage()` reads the usage list of an array field from it. The descriptor of `hid_get_report_descriptor()` stays valid while the driver is started.
 
 Media keys (the Consumer page) go to every callback that was added with `hid_consumer_key_callback_add()`. A driver passes them on with `hid_emit_consumer_key()`.
 
