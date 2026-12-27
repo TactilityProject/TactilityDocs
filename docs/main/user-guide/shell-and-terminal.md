@@ -117,7 +117,7 @@ On devices with Bluetooth, `bt` controls Bluetooth, like the **Bluetooth** setti
 | `bt scan` | List the nearby devices. Paired devices are marked with `*` |
 | `bt paired` | List the paired devices |
 | `bt connect <address>` | Connect to a device. A new device is paired when it connects |
-| `bt disconnect <address>` | Disconnect from a device |
+| `bt disconnect <address>` | Disconnect from a device. It isn't connected automatically until you connect it again or turn the radio off and on |
 | `bt forget <address>` | Unpair a device |
 
 On devices with mesh networking support, `mesh` controls the mesh network, like the **Mesh Settings** app:
