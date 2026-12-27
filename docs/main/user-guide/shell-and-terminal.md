@@ -65,6 +65,7 @@ The shell is a small POSIX-style shell, similar to `sh`:
 - **Pipes and redirection:** `ls | wc`, `echo hello > note.txt`, `cat note.txt >> log.txt`
 - **Variables:** `NAME=world`, `echo "Hello $NAME"`, `export`
 - **Control flow:** `if`, `while`, `for`, `case`, functions, `&&` and `||`
+- **Command substitution:** `today=$(date)`. The command runs in a subshell, so a `cd` or a variable that it changes doesn't affect the shell. The same goes for all commands of a pipe except the last one, so `echo hello | read x` sets `x`.
 - **Wildcards:** `ls *.txt`
 - **Line editing:** the arrow keys move through the line and the command history, and **Tab** completes commands and paths.
 
