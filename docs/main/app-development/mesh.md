@@ -233,9 +233,9 @@ Settings are persisted before they are used, so a setter that fails to save leav
 ## Nodes and channels
 
 - `mesh_get_nodes()` returns the nodes heard since the protocol started, with their name, last signal and when they were last heard.
-- `mesh_get_channels()` returns the channels of the active protocol. A message's `channel` field is the channel's `index`.
+- `mesh_get_channels()` returns the channels of the active protocol. A message's `channel` field is the `index` that its channel has now, or `MESH_CHANNEL_NONE` when the channel was left.
 - `MESH_EVENT_CHANNEL` is posted when `mesh_set_channel()` or `mesh_remove_channel()` succeeds, from any app. Reload your channel list on it.
-- `mesh_remove_channel(index)` leaves a channel. The stored messages remain. A backend can refuse to remove a channel it can't do without: Meshtastic's primary channel (0) returns `ERROR_INVALID_ARGUMENT`. MeshCore's "Public" channel can be removed. Add it again with `mesh_set_channel()`, the name `Public` and `key_length` 0.
+- `mesh_remove_channel(index)` leaves a channel, which frees its index for another channel. The stored messages and the notification setting remain, and come back when a channel with the same name is added, also on another index. The unread messages of the channel don't count anymore. A backend can refuse to remove a channel it can't do without: Meshtastic's primary channel (0) returns `ERROR_INVALID_ARGUMENT`. MeshCore's "Public" channel can be removed. Add it again with `mesh_set_channel()`, the name `Public` and `key_length` 0.
 - `mesh_set_channel()` adds or replaces a channel. How the name and key combine depends on the protocol. For a MeshCore hashtag channel, pass a name like `#test` with `key_length` 0: the key is derived from the name. For a private channel, pass a 16 byte key.
 
 ## Telemetry

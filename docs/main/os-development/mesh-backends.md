@@ -147,7 +147,13 @@ The service raises a notification for a new message through the [notification mo
 
 ## Contacts and conversations
 
-The service keeps the contacts of each backend in `backends/<id>/contacts.bin` and adds a node when it sends a direct message. Backends only validate addresses and build URIs. The store tags each record with its channel and peer hash, so `mesh_conversation_get()` reads one conversation without scanning the text.
+The service keeps the contacts of each backend in `backends/<id>/contacts.bin` and adds a node when it sends a direct message. Backends only validate addresses and build URIs. The store tags each record with its peer hash or the id of its channel, so `mesh_conversation_get()` reads one conversation without scanning the text.
+
+## Channels and conversations
+
+The messages, unread count and notification setting of a channel are stored by an id: a hash of its name. The index only identifies a channel while it exists, as another channel can get it later. The channel with index 0 is the primary channel, and keeps its id when its name changes. The service reads the list with `get_channels()` when the backend starts, and after a successful `set_channel()` or `remove_channel()`. A backend without `get_channels()` has its conversations stored by index.
+
+Earlier versions stored them by index. The service gives these messages and settings the id of the channel that has the index when the backend starts for the first time.
 
 ## ESP-NOW
 
