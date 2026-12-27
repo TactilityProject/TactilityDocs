@@ -187,7 +187,7 @@ Ctrl+C also ends the script that runs the app, with status 130, unless the app r
 
 ## What the system cleans up
 
-When an app ends, also through `exit()`, `abort()` or a signal, the system removes what it left behind: its windows and dialogs, its overlay, its event subscriptions, its kernel, FreeRTOS and LVGL timers, and its tasks. Tasks get a second to end by themselves and are deleted after that. A warning in the log says what was left behind.
+When an app ends, also through `exit()`, `abort()` or a signal, the system removes what it left behind: its windows and dialogs, its overlay, its event subscriptions, its kernel, FreeRTOS and LVGL timers, and its tasks. Tasks get a second to end by themselves and are deleted after that. A task that holds a mutex gets another second to release it. A warning in the log says what was left behind.
 
 Clean up in your app anyway. The system doesn't cover LVGL animations, `lv_async_call()`, widgets that you put on the top layers of LVGL, locks that a deleted task held, or subscriptions made with deprecated functions such as `wifi_event_subscribe()`. Memory and files are only released with `app.<index>.cleanup=true`.
 
