@@ -57,6 +57,8 @@ touch0 {
 
 The driver applies `swap-xy`, `mirror-x` and `mirror-y` to the raw coordinates. Display rotation is handled by LVGL, so the driver doesn't need to know about it.
 
+Some panels come with a GT911 that is configured with another resolution than the display, so touches are scaled wrongly. Set `scale-to-max` on the `goodix,gt911` node to scale the coordinates from the controller's resolution to `x-max` and `y-max`. The driver logs the controller's resolution when it starts.
+
 ## Calibration
 
 Resistive touch screens (e.g. the XPT2046 on CYD boards) need a calibration: the raw values don't cover the full range, and differ per device. The LVGL bridge can apply a linear calibration per axis (`lvgl_pointer_set_calibration()`), which the Touch Calibration app measures and stores.
