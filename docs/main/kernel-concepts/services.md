@@ -66,6 +66,8 @@ service_manager_remove("my.service");
 - `service_manager_find_instance()` finds a running service, e.g. to call its functions. The instance is deleted when the service stops, so only use it when the service can't be stopped in the meantime. `service_manager_find_manifest()` finds a registered manifest.
 - `service_manager_get_state()` returns `SERVICE_STATE_STARTING`, `SERVICE_STATE_STARTED`, `SERVICE_STATE_STOPPING` or `SERVICE_STATE_STOPPED`.
 
+The system unregisters the services that an app leaves behind when it ends, before its code is unloaded. It doesn't call their `on_stop` and `destroy_service`, so an app stops and removes its services itself.
+
 A started service emits `KERNEL_EVENT_SERVICE_STARTED`, and a stopped one `KERNEL_EVENT_SERVICE_STOPPED`, with the service's id (see [Event Design](events.md#system-events)).
 
 The firmware registers most of its services at startup (`Tactility/Source/InitServices.cpp`). The services of the user interface, like the statusbar, start with LVGL (`Tactility/Source/lvgl/Lvgl.cpp`).
