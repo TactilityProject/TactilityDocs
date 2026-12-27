@@ -88,7 +88,7 @@ Guidelines:
 
 ## Checks
 
-`check()` (`<tactility/check.h>`) is for conditions that must always be true. When one isn't, the code has a bug: it logs the condition with the file and line, and stops the system with a crash:
+`check()` (`<tactility/check.h>`) is for conditions that must always be true. When one isn't, the code has a bug: it logs the condition with the file and line, and stops the system with a crash. The crash report has the same text as its reason:
 
 ```c
 #include <tactility/check.h>
