@@ -45,7 +45,7 @@ The tests in `Buildscripts/release_test_steps.py` follow. They restart the devic
 | `settings-restart` | A changed setting is kept after a restart |
 | `theme`, `orientation` | The UI comes back after changing them |
 | `image-viewer` | PNG, JPEG and SVG files are shown |
-| `install-package` | The app of `--app` can be installed, opened and uninstalled |
+| `install-package` | The app of `--app` can be installed, opened and uninstalled. Skipped when its package is installed already |
 | `app-hub` | The catalog is downloaded, and an app that isn't installed yet can be installed, opened and removed |
 | `clock` | The date is right |
 | `wifi` | Scanning, and reconnecting after turning the radio off and on (devices only) |

@@ -139,7 +139,7 @@ mesh_mark_read(&peer, 0);                         // a direct conversation
 - `mesh_get_unread()` is capped at `MESH_UNREAD_COUNT_LIMIT` (100), so show "99+" for it.
 - `mesh_mark_all_read()` marks every conversation of the active backend as read, and emits `MESH_EVENT_UNREAD` once.
 - `mesh_mark_read()` emits `MESH_EVENT_UNREAD` when there were unread messages. Call it when the user opens a conversation. The service counts a message when it arrives and keeps the count of each conversation, which is stored in the background and loaded when the service starts. Reading a count never reads the message history, so it is cheap. Deleting a conversation resets its count.
-- `mesh_get_conversation_notifications()` and `mesh_set_conversation_notifications()` turn the notifications of one conversation on or off. They're on by default, and the choice is persisted. The unread count is kept either way.
+- `mesh_get_conversation_notifications()` and `mesh_set_conversation_notifications()` turn the notifications of one conversation on or off. They're on by default, and the choice is persisted. The unread count is kept either way. The channels are only known after the backend ran, so until then changing a channel returns `ERROR_INVALID_STATE`.
 
 ## Contacts
 
@@ -261,7 +261,7 @@ if (mesh_get_telemetry(&node_address, &telemetry) == ERROR_NONE) {
 
 | Function | Description |
 |---|---|
-| `mesh_supports(features)` | Whether the selected backend supports all of the `MESH_FEATURE_*` flags: `NAMED_CHANNELS`, `KEYED_CHANNELS`, `ADVERTS`, `CONTACT_PATHS`, `TELEMETRY` |
+| `mesh_supports(features)` | Whether the selected backend supports all of the `MESH_FEATURE_*` flags: `NAMED_CHANNELS`, `KEYED_CHANNELS`, `ADVERTS`, `CONTACT_PATHS`, `TELEMETRY`, `FIXED_PRIMARY_CHANNEL` |
 | `mesh_get_backend_count()` / `mesh_get_backend_id(index, ...)` | List the backends of the firmware |
 | `mesh_get_radio_kind(index, &kind)` | `MESH_RADIO_LORA` or `MESH_RADIO_ESPNOW` |
 | `mesh_get_channel_uri(index, uri, size)` | A URI that other mesh apps open or scan to add the channel. `ERROR_NOT_SUPPORTED` when the backend can't share channels |
