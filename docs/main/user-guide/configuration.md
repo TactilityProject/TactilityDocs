@@ -72,6 +72,15 @@ English is part of the firmware. Every other language is a **language pack**, wh
 - The names of the built-in apps in the Launcher are translated too.
 - Installed packs are in `/{user_data}/system/languages/` (the font and `pack.properties`) and `/{user_data}/system/translations/<domain>/<locale>.tlc` (the translations).
 
+## Appearance
+
+**Settings → Appearance** changes the theme, the colors, and how large the UI is:
+
+- **Spacing**: the room between and inside widgets, from 0% (compact) to 100% (regular).
+- **Size**: how large the controls are, from 0% (compact) to 150%. Above 100%, the icons in the launcher grow too. It doesn't change the text, which has its own size in the Fonts app.
+
+Press the check mark at the top to apply the changes.
+
 ## Fonts
 
 **Settings → Appearance → Manage fonts** opens the Fonts app. It sets the font size and the regular and monospace fonts. The firmware contains the system fonts in the device's default size only: to use another size, download the system fonts in the Fonts app first. Fonts that you download or that are part of a language pack are listed there too, with a button that deletes them.

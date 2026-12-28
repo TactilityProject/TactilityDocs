@@ -112,7 +112,7 @@ Tactility runs on displays from small ones (about 2", such as 170Ã—320, and 384Ã
 - Use flex layouts for what they're good at: a collection of items of the same kind, such as a wrapping row of chips, or a list.
 - Size things relative to the font size (e.g. `lvgl_get_text_font_height(FONT_SIZE_DEFAULT)`) instead of in pixels.
 - Set margins and paddings in density-independent pixels with `LV_DPX()`, not in raw pixels.
-- Use `lvgl_theme_get_spacing()` and `lvgl_theme_get_size()` (`<lvgl/theme.h>`) for custom paddings and sizes. They range from 0 (compact) to 100 (regular), and users set them in the Appearance app. `lvgl_theme_lerp(compact, regular, percent)` interpolates between the two values.
+- Use `lvgl_theme_get_spacing()` and `lvgl_theme_get_size()` (`<lvgl/theme.h>`) for custom paddings and sizes. They range from 0 (compact) to 100 (regular), and users set them in the Appearance app. The size can be up to 150, for controls that are larger than regular. `lvgl_theme_lerp(compact, regular, percent)` interpolates between the two values, and scales the regular value above 100.
 - On round or rounded displays, use the [Insets](insets.md) API for content near the edges.
 
 ### Prefer `lv_obj_align_to()` over hierarchical layouts

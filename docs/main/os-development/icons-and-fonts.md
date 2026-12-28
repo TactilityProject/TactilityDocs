@@ -32,7 +32,7 @@ All sizes are derived from the device's default font size (`lvgl.fontSize` in `d
 | Shared icons (large) | 2 × the default shared icons |
 | Launcher icons | 2.6 × default |
 
-The icons in the launcher's grid are SVG images and not font glyphs. Their size is 2.5 × the default font size, multiplied by `launcher.iconSizeScale` of the device (see [Device properties](../device-development/device-properties.md)).
+The icons in the launcher's grid are SVG images and not font glyphs. Their size is 39 dp, so it follows the display's dpi and not the font size. It's multiplied by `launcher.iconSizeScale` of the device (see [Device properties](../device-development/device-properties.md)).
 
 ### Bits per pixel
 
