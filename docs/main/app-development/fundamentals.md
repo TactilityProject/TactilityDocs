@@ -183,7 +183,7 @@ Ctrl+C also ends the script that runs the app, with status 130, unless the app r
 
 ## Crashes
 
-`abort()`, a failed `assert()` and a failed `check()` on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, and in functions that the window manager calls, such as `create_widgets`, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
+`abort()`, a failed `assert()`, a failed `check()`, a failed `new` and an error for which the C++ standard library would throw an exception (e.g. `std::vector::at()` with a wrong index) on the app's own task (the one that runs `main()`) end only the app, like `exit(134)`. On any other task, such as LVGL event callbacks or tasks that the app created, and in functions that the window manager calls, such as `create_widgets`, they restart the device, like any other crash in app code (for example a null pointer access). After such a crash, the boot menu names the app and offers [safe mode](../user-guide/safe-mode.md).
 
 ## What the system cleans up
 
