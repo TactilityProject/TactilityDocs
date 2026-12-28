@@ -38,6 +38,8 @@ Every folder in `docs/` that has a `_sidebar.md` is a version. `main` is the dev
 
 To add a release, copy `docs/main/` to a folder with the name of the release tag (e.g. `docs/v0.8.0/`). The landing page, the version menu and the search pick it up.
 
+A patch release without documentation changes gets a page that redirects to the previous release instead: copy `docs/v0.10.1/index.njk` to a folder with the name of the release tag, and change the versions in it. Without a `_sidebar.md` it isn't listed as a version.
+
 ## Writing pages
 
 - A page starts with a `# Title` heading.
