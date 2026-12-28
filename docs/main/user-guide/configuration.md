@@ -86,6 +86,8 @@ Modules that are part of the firmware aren't listed.
 
 On ESP32 devices, Wi-Fi roams by itself: when the signal of the access point gets weak, it looks for a stronger access point with the same network name and switches to it.
 
+When several saved networks are in range, it connects to the strongest one. When that fails, it tries the others first, and waits longer after every failure before it tries the same network again (up to 5 minutes, or 10 minutes when the password is wrong). It tries again right away after the settings of a network change or after Wi-Fi is turned off and on.
+
 ### Access point provisioning
 
 Access point provisioning files can be placed in `/{user_data}/provisioning`. The folder is read at every boot (except in [safe mode](safe-mode.md)): each entry is imported into the Wi-Fi service's own settings, described below. A network that is saved already isn't imported again.
@@ -119,7 +121,9 @@ Properties:
 
 ### Access point settings
 
-Once an access point has been provisioned (see above) or configured through the Wi-Fi app, its settings persist to `/{user_data}/service/tactility.wifi/[ssid].ap.properties`. It has the properties `ssid`, `password`, `autoConnect` and `channel`, but the password is stored encrypted.
+Once an access point has been provisioned (see above) or configured through the Wi-Fi app, its settings persist to `/{user_data}/service/tactility.wifi/ap-[ssid].properties`, where `[ssid]` is the network name in hexadecimal (e.g. `ap-486f6d65.properties` for `Home`). It has the properties `password`, `autoConnect` and `channel`, but the password is stored encrypted.
+
+Don't create these files by hand: use [provisioning files](#access-point-provisioning) instead.
 
 ## USB host
 
