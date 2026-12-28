@@ -18,7 +18,9 @@ tt automatron --report report.txt     # also write the report to a file
 
 A folder stands for the `.auto` files in its `tests/` and `tests/scripts/` folders. Every test is copied to `automatron-tests/` in the data folder of the device and run there. The tests run one at a time, and a report with the details of every failure follows. `--timeout` limits a test (120 seconds), `--verbose` prints the output of each test, and `--host` and `--port` select another device.
 
-The exit code is 0 when every check passed, 1 when a check failed, and 2 when a test stopped on an error.
+The exit code is 0 when every check passed (skipped tests don't count), 1 when a check failed, and 2 when a test stopped on an error.
+
+Start a test with `require app <app id>` when it needs an app that not every device has, such as the mesh settings. The report then shows `SKIP` for the devices without it, instead of a failure.
 
 Write tests that leave the settings and data of the device as they were, and expect the default settings of your app.
 
@@ -30,10 +32,11 @@ Apps with a UI are started and stopped with `start` and `stop`. Start apps witho
 automatron run [--keep-apps] <file>...  # run script files
 automatron -e "<script>"                # run the arguments as a script
 automatron dump [selector]              # print the widget tree
+automatron apps                         # print the ids of the built-in apps that the launcher shows
 automatron close                        # close the apps with a window, except the launcher
 ```
 
-`run` takes several files and patterns. `*` and `?` match in the file name (not in directories), the matches run in name order: `automatron run '/sdcard/tests/*.auto'`. The shell doesn't expand patterns, automatron does. Before each file, every running app with a window is closed except the oldest one (the launcher), so a test starts from the launcher, whatever an earlier test left open. `--keep-apps`, `-e` and `dump` leave the running apps alone. With more than one file, a `PASS`, `FAIL` or `ERROR` line follows every file, and a summary of files and checks ends the run.
+`run` takes several files and patterns. `*` and `?` match in the file name (not in directories), the matches run in name order: `automatron run '/sdcard/tests/*.auto'`. The shell doesn't expand patterns, automatron does. Before each file, every running app with a window is closed except the oldest one (the launcher), so a test starts from the launcher, whatever an earlier test left open. `--keep-apps`, `-e` and `dump` leave the running apps alone. With more than one file, a `PASS`, `SKIP`, `FAIL` or `ERROR` line follows every file, and a summary of files and checks ends the run.
 
 From a computer: `tt shell "automatron -e 'start tactility.clock; wait settle; dump'"` shows the widgets of an app, to find selectors.
 
@@ -50,6 +53,7 @@ One command per line, or several separated by `;`. `#` starts a comment.
 | Command | Description |
 |---------|-------------|
 | `timeout <ms>` | Default timeout of waits and actions (5000) |
+| `require app <app id>` | End the script when the device doesn't have the app. It prints `SKIP file:line: ...` and the script doesn't fail. |
 | `start <app id> [arguments]` | Start an app |
 | `stop <app id>` | Stop the most recent instance of an app |
 | `wait app <app id> [ms]` | Wait until the app is shown |
@@ -134,6 +138,7 @@ Several matches: actions use the first in tree order.
 ## Notes
 
 - Widgets have no names in the firmware, so they are found by type, text and position in the tree.
+- `click` and `longpress` scroll the widget into view. Add `:any` for widgets that can be scrolled out of view, so the test works on small displays: `click button[text="OK"]:any`, or `click '"Delete":any'` for text alone.
 - The virtual touchscreen and keyboard are created on the first action that needs them. The touchscreen is removed when the script ends. The keyboard stays until the device restarts, because some apps only look for keyboards when they start. While the touchscreen exists, apps behave as on a device with a touchscreen (for example, no initial keyboard focus). Pressing also counts as user activity for the screensaver.
 - Actions and checks that need widgets wait until the UI runs, and fail with `the UI isn't running` after the timeout, e.g. while a fullscreen app uses the display. The `key` and `type` actions don't need the UI.
 - `wait app` and `check app` use the topmost app. Headless apps (such as `automatron` itself) are never the topmost app. While a fullscreen app uses the display, the topmost app is the last app with a UI that started.
