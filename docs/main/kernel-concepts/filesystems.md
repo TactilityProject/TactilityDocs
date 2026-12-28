@@ -68,7 +68,7 @@ file_system_set_owner(fs, device);
 
 ## File helpers
 
-`<tactility/filesystem/fs.h>` has helpers for firmware code that works with absolute paths: `path_exists()`, `file_exists()`, `directory_exists()`, `file_read_binary()`, `directory_list()`, `directory_make()` (with parent folders), `file_copy()`, `file_move()`, `file_remove()`, `directory_remove()`, `directory_remove_tree()`, `file_touch()` and `path_tree_size()`.
+`<tactility/filesystem/fs.h>` has helpers for firmware code that works with absolute paths: `path_exists()`, `file_exists()`, `directory_exists()`, `file_read_binary()`, `directory_list()`, `directory_make()` (with parent folders), `file_copy()`, `file_move()`, `file_remove()`, `directory_remove()`, `directory_remove_tree()`, `file_touch()`, `path_tree_size()` and `path_normalize()`, which removes the `.` and `..` parts of a path.
 
 `file_read_binary()` returns `ERROR_NOT_FOUND` only when the file doesn't exist. Any other error means that the file is there but can't be read. Don't create a new file then, as that destroys the existing one.
 
