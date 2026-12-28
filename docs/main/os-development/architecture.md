@@ -41,7 +41,7 @@ The `tactility_add_module()` CMake macro (in `Buildscripts/module.cmake`) wraps 
 
 User interfaces should scale well from small displays (about 2", 170x320, and 384x168 for the shortest side) to tablets (7" or larger, up to 1280x720). Vertical and horizontal layouts are both supported. Set margins and padding in density-independent pixels with `LV_DPX()`.
 
-- `lvgl-module` owns the LVGL task and the LVGL lock: hold `lvgl_lock()` before touching LVGL objects. It also has the shared fonts and widgets.
+- `lvgl-module` owns the LVGL task and the LVGL lock: hold `lvgl_lock()` before touching LVGL objects. It also has the shared fonts and widgets. It adds and removes displays and input devices when they start and stop. When the default display stops, the UI moves to another display, or waits until one starts.
 - `lvgl-window-manager-module` shows one window per app instance, and the statusbar. Only the topmost window has widgets: when a window comes back on top, its widgets are created again. See [UI](../app-development/ui.md).
 - Code on the LVGL thread does no file operations. See [UI](../app-development/ui.md).
 
