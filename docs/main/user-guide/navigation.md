@@ -54,7 +54,7 @@ App info shows the details of an app. Open it from the [quick actions](#quick-ac
 There are two system menus: the **Settings** (quick toggles, volume and memory) and the **Notifications**. Only one of them is shown at a time. See [Notifications](notifications.md) for the second one.
 
 To open them:
-- **Swipe down** on the statusbar, or in the side layout, **swipe down from the top edge** of the screen. A swipe that starts in the **left half** of the screen opens the Settings, and one that starts in the **right half** opens the Notifications.
+- **Swipe down** on the statusbar, or in the side layout and with floating windows, **swipe down from the top edge** of the screen. A swipe that starts in the **left half** of the screen opens the Settings, and one that starts in the **right half** opens the Notifications.
 - **Tap** the status icons in the statusbar to open the Settings.
 - **Press the notifications button** in the system bars to open the Notifications.
 
@@ -88,8 +88,53 @@ Without touch, you move a **focus** between the items on the screen, and the sel
 
 - In the Launcher, the arrow keys move through the grid in rows and columns. At the edge of the grid, they move on to the buttons in the bar.
 - In the side layout, the **right** arrow key moves from the strip on the left to the app.
-- The status icons can also be focused: press **Enter** on them to open the system menu. In the side layout, moving down from the status icons goes to the notifications button first, then the previous and next page buttons, and then the main action button.
+- The status icons can also be focused: press **Enter** on them to open the system menu. In the side layout, moving down from the status icons goes to the icons of the [open apps](#open-apps), then the notifications button, the previous and next page buttons, and the main action button.
 - A trackball moves the focus like the arrow keys, and pressing it works like Enter.
 - Encoders and buttons that can only step forward and backward go through the items in order.
 
-When an app is open, the close button in its toolbar returns you to the Launcher. On devices without touch, that button is focused when the app opens.
+When an app is open, the close button in its toolbar returns you to the Launcher. To hide the app instead, tap its icon in the [system bar](#open-apps). On devices without touch, the close button is focused when the app opens.
+
+## Open apps
+
+The system bar shows an icon for every open window, and highlights the one that you see. Icons of minimized windows are faded.
+
+- Tap an icon to show that window.
+- Tap the highlighted icon to minimize its window. The app keeps running, and you see what was below it, such as the Launcher.
+- When there isn't enough room for all icons, the last one opens a list of all open windows.
+
+Some apps only open once, such as Mesh, App Hub and the settings apps: opening them again shows the window that is already open. Others open a new window each time, such as Files, Notes and Terminal.
+
+Round screens don't show these icons.
+
+## Floating windows
+
+On most devices with a screen of 4 inch or larger, **Settings → Appearance → Windows** has two ways to show apps:
+
+- **Full screen**: you see one app at a time.
+- **Floating**: you see all open apps that aren't minimized, each in its own window. This is the default.
+
+E-paper screens and screens with a low resolution always show one app at a time.
+
+With **Floating**, **Open apps** sets how apps start: **Maximized**, so they fill the screen, or **In a window**. Maximized is the default on screens up to 5.5 inch. It doesn't change the apps that are open already.
+
+With floating windows:
+
+- Tap a window to put it on top. The keyboard and the page buttons work in the window on top.
+- Drag the bar at the top of a window to move it.
+- Drag an edge or a corner to resize a window. Press just outside of the window. An outline shows the new size until you let go.
+- The maximize button (a square) next to the close button makes the window fill the screen. Press it again to go back to the previous size.
+- Apps without a bar of their own, such as games, get one from the system, and open maximized.
+- The page buttons and the main action of an app, such as the keyboard button of Terminal, are in the bar at the top of its window.
+- On upright screens, the system bar is a taskbar at the bottom, with the start button, the open apps, the status icons and the time. On wide screens it stays a strip at the side, with the start button at the bottom.
+- Tap the status icons, or swipe over the system bar, to open the system menu. You can also swipe down from the top edge of the screen, over open windows too: start at the very edge, as lower on the bar of a window you move that window.
+
+### Start menu
+
+The start button, with the Tactility logo, opens the start menu. It replaces the Launcher's grid.
+
+- Pick a category to see its apps. **Favourites** shows your favourite apps. Categories without apps are left out.
+- Type in the search field to find apps and settings. With a keyboard you can start typing right away.
+- The gear button opens the **Settings** app, which lists all settings by subject.
+- The power button opens the [system menu](#system-menu) with the power options.
+- Long press an app, or press `m` while it has the focus, to show its [quick actions](#quick-actions).
+- Tap outside of the menu or press **Esc** to close it.

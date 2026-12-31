@@ -78,6 +78,7 @@
   - [Mesh Backends](os-development/mesh-backends.md)
   - [Releases](os-development/releases.md)
 - Migration
+  - [Migrating to 0.12](../migration/0.12.0.md)
   - [Migrating to 0.11](../migration/0.11.0.md)
 - Other
   - [Licenses & Copyrights](../licenses-and-copyrights.md)

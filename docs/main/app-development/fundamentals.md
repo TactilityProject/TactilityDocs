@@ -327,7 +327,22 @@ Each app in the package has an `app.<index>.` block, numbered from `0` without g
 - `app.<index>.hidden`: optional boolean that hides the app from the launcher, the Settings app and the shell commands, e.g. for an app that's only started by another app. Defaults to `false`.
 - `app.<index>.headless`: optional boolean for apps without a window. They can be started when no UI is available. A headless app is listed as a shell command instead of in the launcher. Defaults to `false`.
 - `app.<index>.extensions`: optional comma-separated list of the file extensions that the app opens, without dots, e.g. `txt,md`. Case is ignored. Each extension has at most 15 letters and digits, and the whole list at most 63 characters. Requires manifest version `0.3`. See [Opening files](#opening-files).
+- `app.<index>.singleInstance`: optional boolean that makes opening the app show its running window instead of starting another instance. Defaults to `false`. See [Single instance](#single-instance).
+- `app.<index>.category`: optional group of the app in the start menu: `games`, `network`, `media`, `productivity`, `tools`, `development`, `electronics` (for things wired to the board, such as an I2C scanner), `system` or `other`. Defaults to `other`, which is also used when the firmware doesn't know the value.
 - `app.<index>.cleanup`: optional boolean that makes Tactility also release the memory, open files and directories that the app leaked when it ends. It doesn't cover sockets, `dup()` or LVGL objects. Don't use it when the app hands memory or files over to the system, as they would be released twice. Defaults to `false`.
+
+### Single instance
+
+By default, every time that the user opens an app, a new instance starts with a window of its own. With `app.<index>.singleInstance=true`, opening an app that is running shows its window instead.
+
+A single instance is generally a good pick when:
+
+- The app holds a radio, port or audio device, e.g. Camera, Serial Console, NFC Tool or Audio Recorder. A second instance can't use the hardware while the first one has it, or both disturb each other.
+- The app shows one set of data, e.g. Calendar, Todo List, Weather or a settings app. A second instance shows the same data, and changes in one window can overwrite those of the other.
+
+Keep the default when every window has a subject of its own, e.g. a file, a folder, a chat or a shell session: Files, Notes, Terminal and Image Viewer.
+
+The property applies to apps that the user opens, e.g. from the launcher. The shell and `app_start_with_context()` still start another instance, so an app that holds hardware must handle that the hardware is in use. An app that opens another app for the user can call `window_manager_start_app()`, which follows the property.
 
 ### Translated names
 

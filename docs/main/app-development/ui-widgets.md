@@ -42,7 +42,7 @@ lv_obj_set_style_text_font(refresh, lvgl_get_shared_icon_default_font(), LV_STAT
 lv_obj_t* enabled = lvgl_toolbar_add_switch_action(toolbar);
 ```
 
-- `window_manager_toolbar_create()` (`<lvgl_window_manager/window_manager.h>`) creates a toolbar with a close button that closes the app.
+- `window_manager_toolbar_create()` (`<lvgl_window_manager/window_manager.h>`) creates a toolbar with a close button that closes the app. With floating windows it also has a button next to it that maximizes the window. An app with a header of its own calls `window_manager_set_header()` instead, see [Several visible windows](ui.md#several-visible-windows).
 - `lvgl_toolbar_set_nav_action()` changes the icon and the action of that button, e.g. to go back to the previous view with `LV_SYMBOL_LEFT`.
 - `lvgl_toolbar_set_title()` changes the title.
 - `lvgl_toolbar_add_image_button_action()` adds an action with an image file, `lvgl_toolbar_add_spinner_action()` adds a busy indicator.

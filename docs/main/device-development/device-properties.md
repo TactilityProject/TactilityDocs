@@ -98,7 +98,7 @@ The device's `.dts` file must provide the storage at that path. For the internal
 
 Devices without a display leave out the `display` and `lvgl` groups.
 
-- `display.size`: required text value with the physical display size, including the `"` (e.g. `1.47"`).
+- `display.size`: required text value with the physical display size, including the `"` (e.g. `1.47"`). It also decides the default [window mode](#window-mode).
 - `display.dpi`: required integer with the display's dots per inch (e.g. `247`).
 
 The display's shape (rounded corners or circular) isn't set here: the display driver reports it, based on the device's `.dts` file.
@@ -157,6 +157,30 @@ becomes the following `sdkconfig`:
 ```properties
 CONFIG_ESP_HOSTED_USE_MEMPOOL=n
 ```
+
+### Window mode
+
+Devices with a large display show apps in [floating windows](../user-guide/navigation.md#floating-windows). By default, this depends on the display:
+
+| Display | Default |
+|---|---|
+| Smaller than 4" | One app at a time. The Appearance settings don't offer floating windows. |
+| 4" to 5.5" | Floating windows, and apps open maximized |
+| Larger than 5.5" | Floating windows, and apps open in a smaller window |
+
+Displays with a slow refresh (`DISPLAY_CAPABILITY_SLOW_REFRESH`) or with fewer than 480 pixels on their shortest side are treated as smaller than 4", and so are devices without PSRAM.
+
+These options in the "Tactility App" menu of `idf.py menuconfig` override it. Set one of each group:
+
+- `CONFIG_TT_WINDOW_MODE_AUTO` (default), `CONFIG_TT_WINDOW_MODE_BASIC` or `CONFIG_TT_WINDOW_MODE_STACKED`. Basic shows one app at a time, and stacked has floating windows on any display.
+- `CONFIG_TT_STACKED_WINDOWS_DEFAULT` (default), `CONFIG_TT_STACKED_WINDOWS_MAXIMIZED` or `CONFIG_TT_STACKED_WINDOWS_FLOATING`: how apps open. Only used with `CONFIG_TT_WINDOW_MODE_STACKED`. The default one depends on the size of the display, as in the table.
+
+```properties
+sdkconfig.CONFIG_TT_WINDOW_MODE_STACKED=y
+sdkconfig.CONFIG_TT_STACKED_WINDOWS_MAXIMIZED=y
+```
+
+What the user picks in the Appearance settings goes before these defaults.
 
 ### Disabling the languages
 

@@ -81,6 +81,8 @@ English is part of the firmware. Every other language is a **language pack**, wh
 
 Press the check mark at the top to apply the changes.
 
+**Windows** is shown on devices with a large screen. It chooses between apps that fill the screen and [floating windows](navigation.md#floating-windows), and is applied right away. With floating windows, **Open apps** sets whether apps start maximized or in a smaller window, and **Background** picks the drawing behind the windows, or none. It uses the primary color of the theme, and shows through the system bar. The mono theme has no background.
+
 ## Fonts
 
 **Settings → Appearance → Manage fonts** opens the Fonts app. It sets the font size and the regular and monospace fonts. The firmware contains the system fonts in the device's default size only: to use another size, download the system fonts in the Fonts app first. Fonts that you download or that are part of a language pack are listed there too, with a button that deletes them.

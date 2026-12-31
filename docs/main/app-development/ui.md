@@ -31,12 +31,20 @@ window_manager_close(window);
 
 The window manager keeps a stack of windows, one per app instance. **Only the topmost window has widgets.** When another app opens on top of yours, your window's widgets are deleted. When that app closes, your window is empty and your app builds its widgets again.
 
-- `window_manager_begin()` returns `false` while your window is covered. Then don't use your widgets and don't call `window_manager_end()`.
-- `is_new` is `true` when the window is empty: the first time, and every time that it was covered. Build the UI from your app's current state, which you keep in your own context, not in the widgets.
+- `window_manager_begin()` returns `false` while your window is covered or minimized. Then don't use your widgets and don't call `window_manager_end()`.
+- `is_new` is `true` when the window is empty: the first time, and every time that it was covered or minimized. Build the UI from your app's current state, which you keep in your own context, not in the widgets.
 - Between the two calls your widgets exist and the LVGL lock is held. Don't do file operations there.
 - The widgets are built on your own task, so its stack must be large enough. Set `app.<index>.stack.depth` in the manifest if the default isn't.
 - Don't call `window_manager_open()` or `window_manager_close()` with the LVGL lock held.
 - Don't keep your `main()` task busy: the window stays empty until you build it. The display keeps its old contents for at most 200 ms.
+
+### Minimizing windows
+
+The user can minimize a window with its icon in the system bar. Your app doesn't have to handle that: it is the same as when the window is covered, but the window doesn't come back when the ones above it close.
+
+`window_manager_minimize()` minimizes a window from code, and `window_manager_show()` puts a minimized or covered window on top. `window_manager_get_windows()` lists the windows of all apps. Don't call the first two with the LVGL lock held.
+
+`window_manager_start_app()` opens an app like the launcher does: an app with `singleInstance=true` that is running gets its window on top, and any other app gets a new instance.
 
 ### Code outside of the loop that uses widgets
 
@@ -163,6 +171,8 @@ static void create_widgets(lv_obj_t* parent, struct Context* ctx) {
 
 Call `system_bars_set_page_buttons_visible()` again when the number of pages changes.
 
+A widget that sets the page buttons later, for example in an event callback, calls `system_bars_set_widget_page_buttons(widget, on_previous, on_next, visible)` instead. The callbacks get the widget as their argument. It changes the buttons of the window that the widget is in, also when another window has the focus.
+
 - **Main action:** one icon button for the action that your app wants within reach, such as the launcher's button that switches between apps and settings. It's hidden until you set it. Call it again to change the icon, or pass `NULL` as the icon to hide it:
 
 ```c
@@ -172,6 +182,19 @@ system_bars_set_main_action(LVGL_ICON_SHARED_SETTINGS, on_main_action_pressed, c
 The page bar also has a **notifications button** that belongs to the system, not to your app. It stays across apps and windows. See [Notifications](notifications.md) to post notifications.
 
 The callbacks run on the LVGL task, with the LVGL lock held. The window manager resets the page buttons and the main action when your window's widgets are deleted, so set them every time that you build the widgets. `system_bars_set_statusbar_visible()` hides the statusbar for a full screen app. Show it again when your widgets are destroyed.
+
+## Several visible windows
+
+The window manager can show several windows at once: in `WINDOW_MODE_STACKED`, all windows that aren't minimized have widgets, and the user moves, resizes and maximizes them. In `WINDOW_MODE_SINGLE` only the topmost window has widgets. Stacked is the default on most devices with a display of 4" or larger, where windows start maximized up to 5.5". The user can change both in **Settings → Appearance**. Make your app ready for it:
+
+- Take sizes from the window (`content.root`), not from the display. The size of the window can change while it's shown.
+- Create the toolbar with `window_manager_toolbar_create()`. It moves the window and has the button that maximizes it.
+- The main action and the page buttons of the [system bars](#system-bars) are in the toolbar, before your own actions. They are set with the same functions. The button in the system bar opens the start menu instead.
+- An app with a header of its own calls `window_manager_set_header(header, close_button)` after it created the header. It adds the same button after the close button and the page buttons at the end, and lets the header move the window.
+- A window with neither gets a title bar with these buttons above `content.root`, and starts maximized. It suits games: the area has its final size before you build your widgets.
+- When you compute a layout or allocate a buffer for the size of the window, do it again on `LV_EVENT_SIZE_CHANGED` of a widget that fills the window. Resizing sends it once, when the user lets go.
+- Don't assume that your window is hidden because another app was opened.
+- `window_manager_get_topmost_app()` returns the app that has the focus. Check it before you read keys from a keyboard device yourself.
 
 ## Dialogs
 
