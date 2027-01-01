@@ -91,7 +91,7 @@ An OTA update only writes the app partition: the bootloader and the partition ta
 
 ### Snapshot builds
 
-When the build of a pull request succeeds, a bot comment on the pull request offers a **Publish snapshot** checkbox. Ticking it starts `publish-snapshot.yml`, which publishes that build as a snapshot and unticks the box again. Only people with write access to the repository can tick it. Pull requests from forks don't get the comment.
+When the build of a pull request succeeds, a bot comment on the pull request offers a **Publish snapshot** checkbox. Ticking it starts `publish-snapshot.yml`, which publishes that build as a snapshot and unticks the box again. Only people with write access to the repository can tick it. Pull requests from forks don't get the comment. Neither do merge-backs (`beta` into `main` and `stable` into `beta`): their builds skip the firmware and SDKs of the devices, which the push after the merge builds.
 
 ### Stable releases
 
